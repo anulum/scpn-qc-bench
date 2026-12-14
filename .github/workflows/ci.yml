@@ -50,8 +50,8 @@ jobs:
     - name: Select the verified uv release
       uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
       with:
-        version: 0.13.12
-        checksum: 0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee
+        version: 0.13.14
+        checksum: 7102a7a85acbd33cd847451ead0b1e955ce28029e17ddb6bcc2bbc35f8fa2595
         python-version: 3.13.16
         python-arch: x86_64
         enable-cache: true
@@ -107,8 +107,8 @@ jobs:
     - name: Select the verified uv release
       uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
       with:
-        version: 0.13.12
-        checksum: 0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee
+        version: 0.13.14
+        checksum: 7102a7a85acbd33cd847451ead0b1e955ce28029e17ddb6bcc2bbc35f8fa2595
         python-version: 3.13.16
         python-arch: x86_64
         enable-cache: true
@@ -174,8 +174,8 @@ jobs:
     - name: Select the verified uv release
       uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
       with:
-        version: 0.13.12
-        checksum: 0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee
+        version: 0.13.14
+        checksum: 7102a7a85acbd33cd847451ead0b1e955ce28029e17ddb6bcc2bbc35f8fa2595
         python-version: 3.13.16
         python-arch: x86_64
         enable-cache: true
@@ -242,8 +242,8 @@ jobs:
     - name: Select the verified uv release
       uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
       with:
-        version: 0.13.12
-        checksum: 0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee
+        version: 0.13.14
+        checksum: 7102a7a85acbd33cd847451ead0b1e955ce28029e17ddb6bcc2bbc35f8fa2595
         python-version: 3.13.16
         python-arch: x86_64
         enable-cache: true
@@ -309,8 +309,8 @@ jobs:
     - name: Select the verified uv release
       uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
       with:
-        version: 0.13.12
-        checksum: 0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee
+        version: 0.13.14
+        checksum: 7102a7a85acbd33cd847451ead0b1e955ce28029e17ddb6bcc2bbc35f8fa2595
         python-version: 3.13.16
         python-arch: x86_64
         enable-cache: true

@@ -24,7 +24,7 @@ Run make native-tools before hooks and native-tool tests in a fresh checkout. Do
 
 ## Development environment
 
-The selected tooling platform is Linux x86-64 with CPython 3.13.16. Begin with the verified uv 0.13.12 tool identified in workflow-provenance.json; these instructions do not install an arbitrary latest tool. Run from this checkout on the intended working filesystem:
+The selected tooling platform is Linux x86-64 with CPython 3.13.16. Begin with the verified uv 0.13.14 tool identified in workflow-provenance.json; these instructions do not install an arbitrary latest tool. Run from this checkout on the intended working filesystem:
 
     mkdir -p .tool-cache/tmp .tool-cache/pre-commit
     export TMPDIR="$PWD/.tool-cache/tmp"
@@ -38,7 +38,7 @@ The selected tooling platform is Linux x86-64 with CPython 3.13.16. Begin with t
     make native-tools
     make dependencies
 
-The development container in `.devcontainer/devcontainer.json` runs the same bootstrap. It starts from the uv 0.13.12 image pinned by digest, so the container and CI select the same tool, interpreter and locks.
+The development container in `.devcontainer/devcontainer.json` runs the same bootstrap. It starts from the uv 0.13.14 image pinned by digest, so the container and CI select the same tool, interpreter and locks.
 
 The development lock also constrains isolated source-build dependencies. In particular, REUSE's Poetry backend must match the locked poetry-core version and artifact hashes. Keep the build-constraints option in local and CI bootstrap commands; a runtime lock alone does not select the isolated build environment.
 

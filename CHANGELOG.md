@@ -26,5 +26,12 @@ SCPN-QC-BENCH — repository foundation
 
 ### Changed
 
+- Development tools move to ruff 0.17.7, playwright 1.66.0, types-Markdown 3.11.4.20261206, types-PyYAML
+  6.0.12.20261206 and uv 0.13.14, in the direct pins, the hash lock and the dependency receipt. CI selects uv
+  0.13.14 by its release digest, the development container starts from the image of that release, and CodeQL
+  runs `github/codeql-action` v4.39.6 by commit. The workflow receipt records each selection.
+- The CI check target runs the preflight profile for an implemented capability, and the test targets give the
+  tests that build, install and mutate outside the checkout a temporary directory outside it, as the preflight
+  does for its own checks. On a hosted runner the earlier targets refused the profile and those tests.
 - `src` joins every code gate: Ruff, formatting, strict mypy, Bandit, the hooks, the documentation renderer, coverage and the CodeQL analysis scope. The descriptor schema gains a closed capability entry and the monotone maturity invariant, the inventory grounds each capability in tracked files, and preflight reports the requirement set that applies.
 - The brand marks take version 2 of the shared brand kit: the ANULUM company logo, the Fortis Studio logo and the PNG marks in `docs/assets/brand/` carry the shared house metadata set and name no editing tool; their decoded pixels are unchanged. The ANULUM logo, the Fortis Studio logo and the ANULUM company logo are now licensed under LicenseRef-Owner-Supplied-Emblem, like the other brand marks.

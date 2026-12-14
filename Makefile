@@ -142,10 +142,14 @@ sbom: dependencies .venv/bin/cyclonedx-py .venv/bin/reuse
 	.venv/bin/cyclonedx-py environment .venv/bin/python --output-reproducible --output-format JSON --output-file .tool-cache/reports/tooling.cdx.json
 	.venv/bin/python tools/preflight_checks.py --root . --check source-spdx --json
 
+# The capability tests build, install and mutate outside the checkout. A CI workflow keeps its temporary
+# directory inside the checkout's cache, so the test targets take the directory the preflight gives its checks.
+OUTSIDE_TMPDIR = $(shell .venv/bin/python -I -c "import sys; sys.path.insert(0, 'tools'); from pathlib import Path; import preflight_checks; print(preflight_checks.outside_temporary_directory(Path('.').resolve()))")
+
 test-ci: .venv/bin/python
 	mkdir -p .tool-cache/ci-coverage .tool-cache/reports
 	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage erase
-	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage run --branch --parallel-mode -m pytest -q --basetemp=.tool-cache/ci-tests
+	TMPDIR="$(OUTSIDE_TMPDIR)" COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage run --branch --parallel-mode -m pytest -q --basetemp=.tool-cache/ci-tests
 	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage combine .tool-cache/ci-coverage
 	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage report --fail-under=100
 	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage json -o .tool-cache/reports/coverage.json
@@ -156,7 +160,7 @@ SHARD_COUNT := 4
 
 ci-checks: .venv/bin/python
 	mkdir -p .tool-cache/checks-report
-	.venv/bin/python tools/preflight.py --root . --profile local-scaffold --without-tests --json | tee .tool-cache/checks-report/preflight.json
+	.venv/bin/python tools/preflight.py --root . --profile implemented-capability --without-tests --json | tee .tool-cache/checks-report/preflight.json
 
 shard-plan: .venv/bin/python
 	.venv/bin/python tools/ci_shards.py verify-matrix --root . --count $(SHARD_COUNT)
@@ -166,7 +170,7 @@ test-shard: .venv/bin/python docs
 	.venv/bin/python tools/ci_shards.py verify --root . --plan .tool-cache/shard-plan --shard "$(SHARD)"
 	mkdir -p .tool-cache/shard-report/coverage
 	COVERAGE_FILE=$(CURDIR)/.tool-cache/shard-report/coverage/data .venv/bin/python -m coverage erase
-	COVERAGE_FILE=$(CURDIR)/.tool-cache/shard-report/coverage/data .venv/bin/python -m coverage run --branch --parallel-mode -m pytest -q -p shard_observations --shard-observations=.tool-cache/shard-report/observations.jsonl --basetemp=.tool-cache/ci-tests $$(cat .tool-cache/shard-plan/shard-$(SHARD).txt)
+	TMPDIR="$(OUTSIDE_TMPDIR)" COVERAGE_FILE=$(CURDIR)/.tool-cache/shard-report/coverage/data .venv/bin/python -m coverage run --branch --parallel-mode -m pytest -q -p shard_observations --shard-observations=.tool-cache/shard-report/observations.jsonl --basetemp=.tool-cache/ci-tests $$(cat .tool-cache/shard-plan/shard-$(SHARD).txt)
 
 shard-combine: .venv/bin/python
 	.venv/bin/python tools/ci_shards.py combine --root . --plan .tool-cache/shard-plan --reports .tool-cache/shard-reports --checks .tool-cache/checks-report/preflight.json --run-id "$(RUN_ID)" --attempt "$(RUN_ATTEMPT)"

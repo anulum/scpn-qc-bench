@@ -142,7 +142,6 @@ def test_input_size_limit_is_exact(tmp_path: Path) -> None:
         assert _run([str(source), str(EX / "clock.json")])[0] == expected
 
 
-@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="named pipes are not available here")
 def test_named_pipe_is_refused_without_blocking(tmp_path: Path) -> None:
     """A named pipe is not a regular file and is refused at once."""
     fifo = tmp_path / "events"
@@ -274,7 +273,8 @@ def test_round_order_and_shape_are_checked() -> None:
     with pytest.raises(ValueError, match="expected fields"):
         _timing([rows[0] | {"note": "x"}])
     with pytest.raises(ValueError, match="expected fields"):
-        _timing(["r0"])  # type: ignore[list-item]
+        malformed: list[Any] = ["r0"]
+        _timing(malformed)
 
 
 @pytest.mark.parametrize(
@@ -307,7 +307,8 @@ def test_malformed_documents_are_refused(raw: bytes) -> None:
 def test_document_must_be_bytes() -> None:
     """A decoded string in place of the original bytes is refused."""
     with pytest.raises(ValueError, match="original document bytes"):
-        analyze(TRACE.decode(), CLOCK)  # type: ignore[arg-type]
+        decoded: Any = TRACE.decode()
+        analyze(decoded, CLOCK)
 
 
 @pytest.mark.parametrize(

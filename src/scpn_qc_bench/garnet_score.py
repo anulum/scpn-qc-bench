@@ -47,7 +47,7 @@ def _decode(raw: bytes) -> dict[str, Any]:
     except RecursionError as exc:
         raise ValueError("nested input exceeds limit") from exc
     if not isinstance(obj, dict):
-        raise ValueError("expected a JSON object")  # noqa: TRY004 - invalid wire record
+        raise ValueError("expected a JSON object")
     return obj
 
 

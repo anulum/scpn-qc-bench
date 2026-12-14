@@ -1,0 +1,126 @@
+{
+  "capabilities": [
+    {
+      "capability_id": "decode-timing",
+      "evidence": {
+        "coverage_scope": "src/scpn_qc_bench",
+        "test_modules": [
+          "tests/test_command.py",
+          "tests/test_decode_timing.py"
+        ],
+        "validation_anchor": "decode-timing"
+      },
+      "maturity": "computational_prototype",
+      "module": "scpn_qc_bench.decode_timing",
+      "public_entry_points": [
+        "analyze",
+        "main"
+      ],
+      "schema_ids_qualified": [
+        "scpn_qc_bench.decode_timing_report.v1"
+      ]
+    },
+    {
+      "capability_id": "cooldown-score",
+      "evidence": {
+        "coverage_scope": "src/scpn_qc_bench",
+        "test_modules": [
+          "tests/test_command.py",
+          "tests/test_cooldown_score.py"
+        ],
+        "validation_anchor": "cooldown-scoring"
+      },
+      "maturity": "computational_prototype",
+      "module": "scpn_qc_bench.cooldown_score",
+      "public_entry_points": [
+        "main",
+        "score"
+      ],
+      "schema_ids_qualified": []
+    },
+    {
+      "capability_id": "garnet-score",
+      "evidence": {
+        "coverage_scope": "src/scpn_qc_bench",
+        "test_modules": [
+          "tests/test_command.py",
+          "tests/test_garnet_score.py"
+        ],
+        "validation_anchor": "garnet-baseline-scoring"
+      },
+      "maturity": "computational_prototype",
+      "module": "scpn_qc_bench.garnet_score",
+      "public_entry_points": [
+        "lineage",
+        "main",
+        "score"
+      ],
+      "schema_ids_qualified": []
+    },
+    {
+      "capability_id": "garnet-mixed-score",
+      "evidence": {
+        "coverage_scope": "src/scpn_qc_bench",
+        "test_modules": [
+          "tests/test_command.py",
+          "tests/test_garnet_mixed.py"
+        ],
+        "validation_anchor": "garnet-mixed-comparison"
+      },
+      "maturity": "computational_prototype",
+      "module": "scpn_qc_bench.garnet_mixed_score",
+      "public_entry_points": [
+        "compare",
+        "main"
+      ],
+      "schema_ids_qualified": []
+    },
+    {
+      "capability_id": "garnet-lag-score",
+      "evidence": {
+        "coverage_scope": "src/scpn_qc_bench",
+        "test_modules": [
+          "tests/test_command.py",
+          "tests/test_garnet_lag.py"
+        ],
+        "validation_anchor": "garnet-lag-verification"
+      },
+      "maturity": "computational_prototype",
+      "module": "scpn_qc_bench.garnet_lag_score",
+      "public_entry_points": [
+        "evaluate",
+        "main"
+      ],
+      "schema_ids_qualified": []
+    }
+  ],
+  "claims": [],
+  "domain_runtime_dependencies": [],
+  "evidence_maturity": "computational_prototype",
+  "lifecycle": "public_repository",
+  "owner_group": "SCPN-QUANTUM-COMPUTING-SYSTEMS",
+  "planned_owned_schema_ids": [
+    "scpn_qc_bench.decode_timing_report.v1",
+    "scpn_qc_bench.cooldown_score_report.v1",
+    "scpn_qc_bench.garnet_score_report.v1",
+    "scpn_qc_bench.garnet_mixed_report.v1",
+    "scpn_qc_bench.garnet_lag_report.v1"
+  ],
+  "public_remote": "https://github.com/anulum/scpn-qc-bench",
+  "qualified_owned_schema_ids": [
+    "scpn_qc_bench.decode_timing_report.v1"
+  ],
+  "repository_name": "SCPN-QC-BENCH",
+  "tooling_python": {
+    "actual_version": "3.13.16",
+    "design_baseline": "3.13",
+    "development_lock_sha256": "f6c07855045d1196221815f1a60db9dd57e521ee86122039c3ab1088a1511b80",
+    "supported_range": ">=3.13.16,<3.14"
+  },
+  "validation_profile": {
+    "id": "gotm.enterprise-repository-tier0.local-scaffold",
+    "profile_sha256": "f453a70eae008c41f8d26a1f495ec3636f64739bcedb9caac0bdf8774300905c",
+    "revision": "2026-10-04",
+    "standard_sha256": "8421674a61444474447fad2f4d2bfc54dc5a1ea12ae988785e57dbcab385938c"
+  }
+}

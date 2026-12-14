@@ -1,0 +1,33 @@
+{
+  "@context": "https://w3id.org/codemeta/3.0",
+  "author": [
+    {
+      "affiliation": {
+        "name": "ANULUM",
+        "type": "Organization"
+      },
+      "email": "protoscience@anulum.li",
+      "familyName": "Šotek",
+      "givenName": "Miroslav",
+      "id": "https://orcid.org/0009-0009-3560-0851",
+      "type": "Person"
+    }
+  ],
+  "codeRepository": "https://github.com/anulum/scpn-qc-bench",
+  "description": "Repository validation tooling, design and five computational prototypes (offline forecast scorers and a decoder timing audit) for a benchmark harness: scoring of sealed forecasts against separately held outcomes, timing audits of decoder feedback and replayable performance reports at matched budgets. No campaign result is provided.",
+  "developmentStatus": "https://www.repostatus.org/#concept",
+  "issueTracker": "https://github.com/anulum/scpn-qc-bench/issues",
+  "keywords": [
+    "quantum computing benchmarks",
+    "forecast scoring",
+    "decoder latency",
+    "reproducible performance reports"
+  ],
+  "license": "https://spdx.org/licenses/AGPL-3.0-or-later",
+  "name": "SCPN QC Bench",
+  "programmingLanguage": [
+    "Python"
+  ],
+  "type": "SoftwareSourceCode",
+  "url": "https://anulum.li/"
+}

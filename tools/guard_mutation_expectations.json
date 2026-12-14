@@ -1,0 +1,229 @@
+{
+ "description": "Hand-written decision guards per module, from reading the source; independent of the tool's own enumeration.",
+ "modules": [
+  {
+   "guards": [
+    {
+     "count": 1,
+     "function": "_fields",
+     "kind": "raise"
+    },
+    {
+     "count": 1,
+     "function": "_vector",
+     "kind": "raise"
+    },
+    {
+     "count": 5,
+     "function": "_check_fit",
+     "kind": "raise"
+    },
+    {
+     "count": 2,
+     "function": "_count_cdf",
+     "kind": "return"
+    },
+    {
+     "count": 10,
+     "function": "verify",
+     "kind": "raise"
+    },
+    {
+     "count": 1,
+     "function": "verify",
+     "kind": "return"
+    }
+   ],
+   "path": "src/scpn_qc_bench/_garnet_mixed_checks.py",
+   "tests": [
+    "tests/test_garnet_mixed.py"
+   ]
+  },
+  {
+   "guards": [
+    {
+     "count": 1,
+     "function": "read_file",
+     "kind": "raise"
+    },
+    {
+     "count": 1,
+     "function": "fields",
+     "kind": "raise"
+    },
+    {
+     "count": 1,
+     "function": "_unique",
+     "kind": "raise"
+    },
+    {
+     "count": 2,
+     "function": "document",
+     "kind": "raise"
+    },
+    {
+     "count": 1,
+     "function": "identifier",
+     "kind": "raise"
+    },
+    {
+     "count": 1,
+     "function": "digest",
+     "kind": "raise"
+    },
+    {
+     "count": 1,
+     "function": "integer",
+     "kind": "raise"
+    },
+    {
+     "count": 4,
+     "function": "rounds",
+     "kind": "raise"
+    }
+   ],
+   "path": "src/scpn_qc_bench/_timing_records.py",
+   "tests": [
+    "tests/test_decode_timing.py"
+   ]
+  },
+  {
+   "guards": [
+    {
+     "count": 2,
+     "function": "main",
+     "kind": "return"
+    }
+   ],
+   "path": "src/scpn_qc_bench/command.py",
+   "tests": [
+    "tests/test_command.py"
+   ]
+  },
+  {
+   "guards": [
+    {
+     "count": 1,
+     "function": "_roster",
+     "kind": "raise"
+    },
+    {
+     "count": 1,
+     "function": "_prob",
+     "kind": "raise"
+    },
+    {
+     "count": 10,
+     "function": "score",
+     "kind": "raise"
+    },
+    {
+     "count": 1,
+     "function": "score",
+     "kind": "continue"
+    }
+   ],
+   "path": "src/scpn_qc_bench/cooldown_score.py",
+   "tests": [
+    "tests/test_cooldown_score.py"
+   ]
+  },
+  {
+   "guards": [
+    {
+     "count": 2,
+     "function": "_deadline",
+     "kind": "return"
+    },
+    {
+     "count": 1,
+     "function": "_results",
+     "kind": "continue"
+    },
+    {
+     "count": 5,
+     "function": "_join",
+     "kind": "raise"
+    },
+    {
+     "count": 4,
+     "function": "analyze",
+     "kind": "raise"
+    }
+   ],
+   "path": "src/scpn_qc_bench/decode_timing.py",
+   "tests": [
+    "tests/test_decode_timing.py"
+   ]
+  },
+  {
+   "guards": [
+    {
+     "count": 2,
+     "function": "_oracle",
+     "kind": "return"
+    },
+    {
+     "count": 1,
+     "function": "_oracle",
+     "kind": "break"
+    },
+    {
+     "count": 10,
+     "function": "evaluate",
+     "kind": "raise"
+    }
+   ],
+   "path": "src/scpn_qc_bench/garnet_lag_score.py",
+   "tests": [
+    "tests/test_garnet_lag.py"
+   ]
+  },
+  {
+   "guards": [
+    {
+     "count": 2,
+     "function": "compare",
+     "kind": "raise"
+    }
+   ],
+   "path": "src/scpn_qc_bench/garnet_mixed_score.py",
+   "tests": [
+    "tests/test_garnet_mixed.py"
+   ]
+  },
+  {
+   "guards": [
+    {
+     "count": 1,
+     "function": "_unique",
+     "kind": "raise"
+    },
+    {
+     "count": 2,
+     "function": "_decode",
+     "kind": "raise"
+    },
+    {
+     "count": 1,
+     "function": "_sensitivity",
+     "kind": "return"
+    },
+    {
+     "count": 3,
+     "function": "score",
+     "kind": "raise"
+    },
+    {
+     "count": 1,
+     "function": "score",
+     "kind": "continue"
+    }
+   ],
+   "path": "src/scpn_qc_bench/garnet_score.py",
+   "tests": [
+    "tests/test_garnet_score.py"
+   ]
+  }
+ ]
+}

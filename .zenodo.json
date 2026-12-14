@@ -1,0 +1,19 @@
+{
+  "creators": [
+    {
+      "affiliation": "ANULUM",
+      "name": "Šotek, Miroslav",
+      "orcid": "0009-0009-3560-0851"
+    }
+  ],
+  "description": "Repository validation tooling, design and five computational prototypes (offline forecast scorers and a decoder timing audit) for a benchmark harness: scoring of sealed forecasts against separately held outcomes, timing audits of decoder feedback and replayable performance reports at matched budgets. No campaign result is provided.",
+  "keywords": [
+    "quantum computing benchmarks",
+    "forecast scoring",
+    "decoder latency",
+    "reproducible performance reports"
+  ],
+  "license": "AGPL-3.0-or-later",
+  "title": "SCPN QC Bench",
+  "upload_type": "software"
+}

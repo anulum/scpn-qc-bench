@@ -1,0 +1,31 @@
+{
+  "profile": "decode-observables.v1",
+  "trace_sha256": "cb79214bc145f0e1702f556b23f61cbe34cec2e7bcd4b3e7c65cfab86d579285",
+  "run_sha256": "4fdea8371919c60777ea74924e59b1f7302a71aec69b2d66bf3e534602a835b0",
+  "config_sha256": "ac6cb0e6013bfedad9d5a34568bfbf13cd0c9383402ab59077e558032d9b49bc",
+  "decoder_revision": "demo-1",
+  "evidence": "simulated",
+  "rounds": [
+    {
+      "round_id": "r0",
+      "attempt_id": "a0",
+      "reference_bits": "0",
+      "decoded_bits": "0",
+      "syndrome_cleared": true
+    },
+    {
+      "round_id": "r1",
+      "attempt_id": "a1",
+      "reference_bits": "0",
+      "decoded_bits": "1",
+      "syndrome_cleared": true
+    },
+    {
+      "round_id": "r2",
+      "attempt_id": "a2",
+      "reference_bits": "0",
+      "decoded_bits": "0",
+      "syndrome_cleared": true
+    }
+  ]
+}

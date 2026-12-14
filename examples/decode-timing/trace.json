@@ -1,0 +1,44 @@
+{
+  "profile": "decode-timing.v1",
+  "session_id": "demo-session",
+  "decoder_revision": "demo-1",
+  "run_sha256": "4fdea8371919c60777ea74924e59b1f7302a71aec69b2d66bf3e534602a835b0",
+  "config_sha256": "ac6cb0e6013bfedad9d5a34568bfbf13cd0c9383402ab59077e558032d9b49bc",
+  "clock_sha256": "a15c7d8f81f5945e668e3ba42d5846c9d7fb8f4fb3e03d277fdad71e802323a2",
+  "permissions_ref": "synthetic-example",
+  "scope": "synthetic",
+  "warmup_start_ns": 0,
+  "capture_start_ns": 0,
+  "capture_end_ns": 4000,
+  "initial_complete": true,
+  "parallelism": 2,
+  "rounds": [
+    {
+      "round_id": "r0",
+      "attempt_id": "a0",
+      "ready_ns": 0,
+      "start_ns": 0,
+      "finish_ns": 1400,
+      "applied_ns": 1500,
+      "deadline_ns": 1500
+    },
+    {
+      "round_id": "r1",
+      "attempt_id": "a1",
+      "ready_ns": 1000,
+      "start_ns": 1000,
+      "finish_ns": 2400,
+      "applied_ns": 2500,
+      "deadline_ns": 2400
+    },
+    {
+      "round_id": "r2",
+      "attempt_id": "a2",
+      "ready_ns": 2000,
+      "start_ns": 2000,
+      "finish_ns": 3400,
+      "applied_ns": 3500,
+      "deadline_ns": 3500
+    }
+  ]
+}

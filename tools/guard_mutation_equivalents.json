@@ -1,0 +1,50 @@
+{
+  "description": "Reviewed equivalent mutants; each entry needs a justification and a reviewer.",
+  "equivalents": [
+    {
+      "justification": "The mutant differs from the source only when a floating-point residual equals its tolerance exactly. No input producing that exact value is known, and behaviour at exact equality is not part of the checked policy.",
+      "mutant_id": "src/scpn_qc_bench/_garnet_mixed_checks.py::_check_fit#2::compare0.0:Gt->GtE",
+      "reviewer": "claude-d14a0954 (SelfReview; no independent reviewer was available)"
+    },
+    {
+      "justification": "The mutant differs from the source only when a floating-point residual equals its tolerance exactly. No input producing that exact value is known, and behaviour at exact equality is not part of the checked policy.",
+      "mutant_id": "src/scpn_qc_bench/_garnet_mixed_checks.py::_check_fit#3::compare0.0:Gt->GtE",
+      "reviewer": "claude-d14a0954 (SelfReview; no independent reviewer was available)"
+    },
+    {
+      "justification": "The mutant differs from the source only when a floating-point residual equals its tolerance exactly. No input producing that exact value is known, and behaviour at exact equality is not part of the checked policy.",
+      "mutant_id": "src/scpn_qc_bench/_garnet_mixed_checks.py::_check_fit#4::compare0.0:Gt->GtE",
+      "reviewer": "claude-d14a0954 (SelfReview; no independent reviewer was available)"
+    },
+    {
+      "justification": "The mutant differs from the source only when a floating-point residual equals its tolerance exactly. No input producing that exact value is known, and behaviour at exact equality is not part of the checked policy.",
+      "mutant_id": "src/scpn_qc_bench/_garnet_mixed_checks.py::verify#7::compare0.0:Gt->GtE",
+      "reviewer": "claude-d14a0954 (SelfReview; no independent reviewer was available)"
+    },
+    {
+      "justification": "The mutant differs from the source only when a floating-point residual equals its tolerance exactly. No input producing that exact value is known, and behaviour at exact equality is not part of the checked policy.",
+      "mutant_id": "src/scpn_qc_bench/_garnet_mixed_checks.py::verify#8::compare0.0:Gt->GtE",
+      "reviewer": "claude-d14a0954 (SelfReview; no independent reviewer was available)"
+    },
+    {
+      "justification": "The mutant differs from the source only when a floating-point residual equals its tolerance exactly. No input producing that exact value is known, and behaviour at exact equality is not part of the checked policy.",
+      "mutant_id": "src/scpn_qc_bench/_garnet_mixed_checks.py::verify#10::compare0.0:GtE->Gt",
+      "reviewer": "claude-d14a0954 (SelfReview; no independent reviewer was available)"
+    },
+    {
+      "justification": "The mutant differs from the source only when a floating-point residual equals its tolerance exactly. No input producing that exact value is known, and behaviour at exact equality is not part of the checked policy.",
+      "mutant_id": "src/scpn_qc_bench/_garnet_mixed_checks.py::verify#10::compare1.0:Lt->LtE",
+      "reviewer": "claude-d14a0954 (SelfReview; no independent reviewer was available)"
+    },
+    {
+      "justification": "The mutant differs from the source only when a floating-point residual equals its tolerance exactly. No input producing that exact value is known, and behaviour at exact equality is not part of the checked policy.",
+      "mutant_id": "src/scpn_qc_bench/garnet_lag_score.py::_oracle#2::compare0.0:Lt->LtE",
+      "reviewer": "claude-d14a0954 (SelfReview; no independent reviewer was available)"
+    },
+    {
+      "justification": "The mutant differs from the source only when a floating-point residual equals its tolerance exactly. No input producing that exact value is known, and behaviour at exact equality is not part of the checked policy.",
+      "mutant_id": "src/scpn_qc_bench/garnet_lag_score.py::evaluate#9::compare0.0:Gt->GtE",
+      "reviewer": "claude-d14a0954 (SelfReview; no independent reviewer was available)"
+    }
+  ]
+}

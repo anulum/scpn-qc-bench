@@ -1,0 +1,184 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "scpn-qc-bench",
+        "decode-timing",
+        "audit",
+        "trace.json",
+        "clock.json"
+      ],
+      "exit": 0,
+      "files": {
+        "clock.json": "{\n  \"profile\": \"decode-clock.v1\",\n  \"clock_id\": \"demo-clock\",\n  \"epoch\": \"epoch-1\",\n  \"calibration_ref\": \"synthetic-ns\",\n  \"unit\": \"ns\",\n  \"resolution_ns\": 1,\n  \"aligned\": true,\n  \"monotonic\": true\n}\n",
+        "trace.json": "{\n  \"profile\": \"decode-timing.v1\",\n  \"session_id\": \"demo-session\",\n  \"decoder_revision\": \"demo-1\",\n  \"run_sha256\": \"4fdea8371919c60777ea74924e59b1f7302a71aec69b2d66bf3e534602a835b0\",\n  \"config_sha256\": \"ac6cb0e6013bfedad9d5a34568bfbf13cd0c9383402ab59077e558032d9b49bc\",\n  \"clock_sha256\": \"a15c7d8f81f5945e668e3ba42d5846c9d7fb8f4fb3e03d277fdad71e802323a2\",\n  \"permissions_ref\": \"synthetic-example\",\n  \"scope\": \"synthetic\",\n  \"warmup_start_ns\": 0,\n  \"capture_start_ns\": 0,\n  \"capture_end_ns\": 4000,\n  \"initial_complete\": true,\n  \"parallelism\": 2,\n  \"rounds\": [\n    {\n      \"round_id\": \"r0\",\n      \"attempt_id\": \"a0\",\n      \"ready_ns\": 0,\n      \"start_ns\": 0,\n      \"finish_ns\": 1400,\n      \"applied_ns\": 1500,\n      \"deadline_ns\": 1500\n    },\n    {\n      \"round_id\": \"r1\",\n      \"attempt_id\": \"a1\",\n      \"ready_ns\": 1000,\n      \"start_ns\": 1000,\n      \"finish_ns\": 2400,\n      \"applied_ns\": 2500,\n      \"deadline_ns\": 2400\n    },\n    {\n      \"round_id\": \"r2\",\n      \"attempt_id\": \"a2\",\n      \"ready_ns\": 2000,\n      \"start_ns\": 2000,\n      \"finish_ns\": 3400,\n      \"applied_ns\": 3500,\n      \"deadline_ns\": 3500\n    }\n  ]\n}\n"
+      },
+      "name": "decode-timing-valid",
+      "report": {
+        "clock_sha256": "a15c7d8f81f5945e668e3ba42d5846c9d7fb8f4fb3e03d277fdad71e802323a2",
+        "logical": null,
+        "observed_service_peak": 2,
+        "profile": "decode-timing-report.v1",
+        "trace_sha256": "cb79214bc145f0e1702f556b23f61cbe34cec2e7bcd4b3e7c65cfab86d579285"
+      }
+    },
+    {
+      "argv": [
+        "scpn-qc-bench",
+        "decode-timing",
+        "audit",
+        "trace.json",
+        "clock.json"
+      ],
+      "exit": 2,
+      "files": {
+        "clock.json": "{\n  \"profile\": \"decode-clock.v1\",\n  \"clock_id\": \"demo-clock\",\n  \"epoch\": \"epoch-1\",\n  \"calibration_ref\": \"synthetic-ns\",\n  \"unit\": \"ns\",\n  \"resolution_ns\": 1,\n  \"aligned\": true,\n  \"monotonic\": true\n}\n",
+        "trace.json": "{\n  \"profile\": \"decode-timing.v2\",\n  \"session_id\": \"demo-session\",\n  \"decoder_revision\": \"demo-1\",\n  \"run_sha256\": \"4fdea8371919c60777ea74924e59b1f7302a71aec69b2d66bf3e534602a835b0\",\n  \"config_sha256\": \"ac6cb0e6013bfedad9d5a34568bfbf13cd0c9383402ab59077e558032d9b49bc\",\n  \"clock_sha256\": \"a15c7d8f81f5945e668e3ba42d5846c9d7fb8f4fb3e03d277fdad71e802323a2\",\n  \"permissions_ref\": \"synthetic-example\",\n  \"scope\": \"synthetic\",\n  \"warmup_start_ns\": 0,\n  \"capture_start_ns\": 0,\n  \"capture_end_ns\": 4000,\n  \"initial_complete\": true,\n  \"parallelism\": 2,\n  \"rounds\": [\n    {\n      \"round_id\": \"r0\",\n      \"attempt_id\": \"a0\",\n      \"ready_ns\": 0,\n      \"start_ns\": 0,\n      \"finish_ns\": 1400,\n      \"applied_ns\": 1500,\n      \"deadline_ns\": 1500\n    },\n    {\n      \"round_id\": \"r1\",\n      \"attempt_id\": \"a1\",\n      \"ready_ns\": 1000,\n      \"start_ns\": 1000,\n      \"finish_ns\": 2400,\n      \"applied_ns\": 2500,\n      \"deadline_ns\": 2400\n    },\n    {\n      \"round_id\": \"r2\",\n      \"attempt_id\": \"a2\",\n      \"ready_ns\": 2000,\n      \"start_ns\": 2000,\n      \"finish_ns\": 3400,\n      \"applied_ns\": 3500,\n      \"deadline_ns\": 3500\n    }\n  ]\n}\n"
+      },
+      "name": "decode-timing-other-profile",
+      "report": {
+        "reason": "unsupported profile",
+        "status": "inadmissible"
+      }
+    },
+    {
+      "argv": [
+        "scpn-qc-bench",
+        "decode-timing",
+        "audit",
+        "absent.json",
+        "clock.json"
+      ],
+      "exit": 2,
+      "files": {
+        "clock.json": "{\n  \"profile\": \"decode-clock.v1\",\n  \"clock_id\": \"demo-clock\",\n  \"epoch\": \"epoch-1\",\n  \"calibration_ref\": \"synthetic-ns\",\n  \"unit\": \"ns\",\n  \"resolution_ns\": 1,\n  \"aligned\": true,\n  \"monotonic\": true\n}\n"
+      },
+      "name": "decode-timing-missing-input",
+      "report": {
+        "reason": "cannot read input",
+        "status": "inadmissible"
+      }
+    },
+    {
+      "argv": [
+        "scpn-qc-bench",
+        "cooldown",
+        "score",
+        "forecast.json",
+        "outcomes.json",
+        "--frozen-sha256",
+        "c70617b2ed88f501ad5121e9713dc56704b8d3fc5540fcc07d070a3a9a758b8a",
+        "--registered-ns",
+        "101"
+      ],
+      "exit": 0,
+      "files": {
+        "forecast.json": "{\"clock\": \"design-clock\", \"cutoff_ns\": 100, \"design_sha256\": \"f943308afc4d85bcceefb5f7e917a3ea988b980401fbe011d93278bf3a8015fe\", \"family\": \"example\", \"history\": [\"train-0\", \"train-1\"], \"outcome_evidence\": \"simulated\", \"permissions_ref\": \"synthetic\", \"profile\": \"cooldown-forecast.v1\", \"protocol\": \"excited-count-v1\", \"shots_per_group\": 100, \"targets\": [{\"candidate\": 0.14602368294015527, \"feature_sha256\": \"9b583375d68077d534434eac2ed4b0403fcb6b67600e4c48c93d55f2aedaa6f7\", \"group\": \"eval-0\", \"group_mean\": 0.22499999999999998, \"persistence\": 0.35, \"physics\": 0.08320156076689843}, {\"candidate\": null, \"feature_sha256\": \"101198f8cb8a6cd924f82dd210391d0e34140de87f1fa0bd97ad621a06abb24c\", \"group\": \"eval-1\", \"group_mean\": 0.22499999999999998, \"persistence\": 0.35, \"physics\": 0.35436534068313674}, {\"candidate\": 0.2943310036448017, \"feature_sha256\": \"23055ed0843bc8d8a23d7dc4ebf96369f8d96e4e55982945c9a462913a231dd1\", \"group\": \"eval-2\", \"group_mean\": 0.22499999999999998, \"persistence\": 0.35, \"physics\": 0.23150888147154486}]}\n",
+        "outcomes.json": "{\n  \"family\": \"example\",\n  \"protocol\": \"excited-count-v1\",\n  \"clock\": \"design-clock\",\n  \"outcome_evidence\": \"simulated\",\n  \"profile\": \"cooldown-outcomes.v1\",\n  \"forecast_sha256\": \"c70617b2ed88f501ad5121e9713dc56704b8d3fc5540fcc07d070a3a9a758b8a\",\n  \"rows\": [\n    {\n      \"group\": \"eval-0\",\n      \"started_ns\": 110,\n      \"shots\": 100,\n      \"excited\": 20\n    },\n    {\n      \"group\": \"eval-1\",\n      \"started_ns\": 111,\n      \"shots\": 100,\n      \"excited\": 40\n    },\n    {\n      \"group\": \"eval-2\",\n      \"started_ns\": null,\n      \"shots\": 0,\n      \"excited\": null\n    }\n  ]\n}\n"
+      },
+      "name": "cooldown-valid",
+      "report": {
+        "comparison_status": "insufficient_groups",
+        "enrolled": 3,
+        "forecast_sha256": "c70617b2ed88f501ad5121e9713dc56704b8d3fc5540fcc07d070a3a9a758b8a",
+        "paired_groups": 1,
+        "profile": "cooldown-score.v1"
+      }
+    },
+    {
+      "argv": [
+        "scpn-qc-bench",
+        "cooldown",
+        "score",
+        "forecast.json",
+        "outcomes.json",
+        "--frozen-sha256",
+        "c70617b2ed88f501ad5121e9713dc56704b8d3fc5540fcc07d070a3a9a758b8a",
+        "--registered-ns",
+        "99"
+      ],
+      "exit": 2,
+      "files": {
+        "forecast.json": "{\"clock\": \"design-clock\", \"cutoff_ns\": 100, \"design_sha256\": \"f943308afc4d85bcceefb5f7e917a3ea988b980401fbe011d93278bf3a8015fe\", \"family\": \"example\", \"history\": [\"train-0\", \"train-1\"], \"outcome_evidence\": \"simulated\", \"permissions_ref\": \"synthetic\", \"profile\": \"cooldown-forecast.v1\", \"protocol\": \"excited-count-v1\", \"shots_per_group\": 100, \"targets\": [{\"candidate\": 0.14602368294015527, \"feature_sha256\": \"9b583375d68077d534434eac2ed4b0403fcb6b67600e4c48c93d55f2aedaa6f7\", \"group\": \"eval-0\", \"group_mean\": 0.22499999999999998, \"persistence\": 0.35, \"physics\": 0.08320156076689843}, {\"candidate\": null, \"feature_sha256\": \"101198f8cb8a6cd924f82dd210391d0e34140de87f1fa0bd97ad621a06abb24c\", \"group\": \"eval-1\", \"group_mean\": 0.22499999999999998, \"persistence\": 0.35, \"physics\": 0.35436534068313674}, {\"candidate\": 0.2943310036448017, \"feature_sha256\": \"23055ed0843bc8d8a23d7dc4ebf96369f8d96e4e55982945c9a462913a231dd1\", \"group\": \"eval-2\", \"group_mean\": 0.22499999999999998, \"persistence\": 0.35, \"physics\": 0.23150888147154486}]}\n",
+        "outcomes.json": "{\n  \"family\": \"example\",\n  \"protocol\": \"excited-count-v1\",\n  \"clock\": \"design-clock\",\n  \"outcome_evidence\": \"simulated\",\n  \"profile\": \"cooldown-outcomes.v1\",\n  \"forecast_sha256\": \"c70617b2ed88f501ad5121e9713dc56704b8d3fc5540fcc07d070a3a9a758b8a\",\n  \"rows\": [\n    {\n      \"group\": \"eval-0\",\n      \"started_ns\": 110,\n      \"shots\": 100,\n      \"excited\": 20\n    },\n    {\n      \"group\": \"eval-1\",\n      \"started_ns\": 111,\n      \"shots\": 100,\n      \"excited\": 40\n    },\n    {\n      \"group\": \"eval-2\",\n      \"started_ns\": null,\n      \"shots\": 0,\n      \"excited\": null\n    }\n  ]\n}\n"
+      },
+      "name": "cooldown-early-registration",
+      "report": {
+        "reason": "custody registration precedes design cutoff",
+        "status": "inadmissible"
+      }
+    },
+    {
+      "argv": [
+        "scpn-qc-bench",
+        "garnet",
+        "score",
+        "absent"
+      ],
+      "exit": 2,
+      "files": {},
+      "name": "garnet-missing-archive",
+      "report": {
+        "reason": "missing or unreadable benchmark input",
+        "status": "inadmissible"
+      }
+    },
+    {
+      "argv": [
+        "scpn-qc-bench",
+        "garnet-mixed",
+        "compare",
+        "absent",
+        "receipts.json"
+      ],
+      "exit": 2,
+      "files": {},
+      "name": "garnet-mixed-missing-archive",
+      "report": {
+        "reason": "cannot read benchmark input",
+        "status": "inadmissible"
+      }
+    },
+    {
+      "argv": [
+        "scpn-qc-bench"
+      ],
+      "exit": 4,
+      "files": {},
+      "name": "invalid-invocation",
+      "report": {
+        "code": "invalid_arguments",
+        "status": "invalid_invocation"
+      }
+    },
+    {
+      "argv": [
+        "scpn-qc-bench",
+        "campaign",
+        "run"
+      ],
+      "exit": 4,
+      "files": {},
+      "name": "unknown-group",
+      "report": {
+        "code": "invalid_arguments",
+        "status": "invalid_invocation"
+      }
+    },
+    {
+      "argv": [
+        "scpn-qc-bench",
+        "garnet",
+        "evaluate",
+        "absent"
+      ],
+      "exit": 4,
+      "files": {},
+      "name": "other-groups-action",
+      "report": {
+        "code": "invalid_arguments",
+        "status": "invalid_invocation"
+      }
+    }
+  ]
+}

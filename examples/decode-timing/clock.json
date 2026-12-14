@@ -1,0 +1,10 @@
+{
+  "profile": "decode-clock.v1",
+  "clock_id": "demo-clock",
+  "epoch": "epoch-1",
+  "calibration_ref": "synthetic-ns",
+  "unit": "ns",
+  "resolution_ns": 1,
+  "aligned": true,
+  "monotonic": true
+}

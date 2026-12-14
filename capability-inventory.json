@@ -1,0 +1,108 @@
+{
+  "capabilities": [
+    {
+      "capability_id": "decode-timing",
+      "evidence": {
+        "coverage_scope": "src/scpn_qc_bench",
+        "test_modules": [
+          "tests/test_command.py",
+          "tests/test_decode_timing.py"
+        ],
+        "validation_anchor": "decode-timing"
+      },
+      "maturity": "computational_prototype",
+      "module": "scpn_qc_bench.decode_timing",
+      "public_entry_points": [
+        "analyze",
+        "main"
+      ],
+      "schema_ids_qualified": [
+        "scpn_qc_bench.decode_timing_report.v1"
+      ]
+    },
+    {
+      "capability_id": "cooldown-score",
+      "evidence": {
+        "coverage_scope": "src/scpn_qc_bench",
+        "test_modules": [
+          "tests/test_command.py",
+          "tests/test_cooldown_score.py"
+        ],
+        "validation_anchor": "cooldown-scoring"
+      },
+      "maturity": "computational_prototype",
+      "module": "scpn_qc_bench.cooldown_score",
+      "public_entry_points": [
+        "main",
+        "score"
+      ],
+      "schema_ids_qualified": []
+    },
+    {
+      "capability_id": "garnet-score",
+      "evidence": {
+        "coverage_scope": "src/scpn_qc_bench",
+        "test_modules": [
+          "tests/test_command.py",
+          "tests/test_garnet_score.py"
+        ],
+        "validation_anchor": "garnet-baseline-scoring"
+      },
+      "maturity": "computational_prototype",
+      "module": "scpn_qc_bench.garnet_score",
+      "public_entry_points": [
+        "lineage",
+        "main",
+        "score"
+      ],
+      "schema_ids_qualified": []
+    },
+    {
+      "capability_id": "garnet-mixed-score",
+      "evidence": {
+        "coverage_scope": "src/scpn_qc_bench",
+        "test_modules": [
+          "tests/test_command.py",
+          "tests/test_garnet_mixed.py"
+        ],
+        "validation_anchor": "garnet-mixed-comparison"
+      },
+      "maturity": "computational_prototype",
+      "module": "scpn_qc_bench.garnet_mixed_score",
+      "public_entry_points": [
+        "compare",
+        "main"
+      ],
+      "schema_ids_qualified": []
+    },
+    {
+      "capability_id": "garnet-lag-score",
+      "evidence": {
+        "coverage_scope": "src/scpn_qc_bench",
+        "test_modules": [
+          "tests/test_command.py",
+          "tests/test_garnet_lag.py"
+        ],
+        "validation_anchor": "garnet-lag-verification"
+      },
+      "maturity": "computational_prototype",
+      "module": "scpn_qc_bench.garnet_lag_score",
+      "public_entry_points": [
+        "evaluate",
+        "main"
+      ],
+      "schema_ids_qualified": []
+    }
+  ],
+  "claims": [],
+  "evidence_maturity": "computational_prototype",
+  "lifecycle": "public_repository",
+  "qualified_owned_schema_ids": [
+    "scpn_qc_bench.decode_timing_report.v1"
+  ],
+  "repository_name": "SCPN-QC-BENCH",
+  "source_metadata": {
+    "path": "repository-domain.json",
+    "sha256": "13c6b76088d7f06a3fe5f3f53f86c7c01c336510c895b092c7191490be20ab11"
+  }
+}

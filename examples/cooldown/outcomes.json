@@ -1,0 +1,28 @@
+{
+  "family": "example",
+  "protocol": "excited-count-v1",
+  "clock": "design-clock",
+  "outcome_evidence": "simulated",
+  "profile": "cooldown-outcomes.v1",
+  "forecast_sha256": "c70617b2ed88f501ad5121e9713dc56704b8d3fc5540fcc07d070a3a9a758b8a",
+  "rows": [
+    {
+      "group": "eval-0",
+      "started_ns": 110,
+      "shots": 100,
+      "excited": 20
+    },
+    {
+      "group": "eval-1",
+      "started_ns": 111,
+      "shots": 100,
+      "excited": 40
+    },
+    {
+      "group": "eval-2",
+      "started_ns": null,
+      "shots": 0,
+      "excited": null
+    }
+  ]
+}

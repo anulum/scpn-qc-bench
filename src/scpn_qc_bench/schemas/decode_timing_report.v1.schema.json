@@ -1,0 +1,526 @@
+{
+  "$id": "scpn_qc_bench.decode_timing_report.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The decode-timing-report.v1 report written by scpn_qc_bench.decode_timing: decision latency, throughput, deadline adjudication and backlog of one capture window, with an optional join to per-round logical outcomes. Rules beyond this schema, enforced by the audit: trace_sha256 and clock_sha256 are the SHA-256 of the exact input bytes; rounds before the capture start are excluded from the cohort; backlog and throughput are null unless the trace declares the initial backlog complete; a deadline at or after the window end without an application is censored, not missed.",
+  "properties": {
+    "capture_end_ns": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "capture_start_ns": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "clock": {
+      "additionalProperties": false,
+      "properties": {
+        "calibration_ref": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+          "type": "string"
+        },
+        "clock_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+          "type": "string"
+        },
+        "epoch": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+          "type": "string"
+        },
+        "resolution_ns": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "calibration_ref",
+        "clock_id",
+        "epoch",
+        "resolution_ns"
+      ],
+      "type": "object"
+    },
+    "clock_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "config_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "decoder_revision": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+      "type": "string"
+    },
+    "initial_complete": {
+      "type": "boolean"
+    },
+    "logical": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "artifact_sha256": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "by_deadline": {
+              "additionalProperties": false,
+              "properties": {
+                "censored": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "failed": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "succeeded": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "unknown": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "failed",
+                    "succeeded",
+                    "unknown"
+                  ],
+                  "type": "object"
+                },
+                "missed": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "failed": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "succeeded": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "unknown": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "failed",
+                    "succeeded",
+                    "unknown"
+                  ],
+                  "type": "object"
+                },
+                "on_time": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "failed": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "succeeded": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "unknown": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "failed",
+                    "succeeded",
+                    "unknown"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "censored",
+                "missed",
+                "on_time"
+              ],
+              "type": "object"
+            },
+            "denominator": {
+              "const": "single_round_trial"
+            },
+            "evidence": {
+              "enum": [
+                "measured",
+                "simulated"
+              ]
+            },
+            "failure_fraction": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "failures": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "observed": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "producer": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+              "type": "string"
+            },
+            "source_sha256": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "unknown": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "artifact_sha256",
+            "by_deadline",
+            "denominator",
+            "evidence",
+            "failure_fraction",
+            "failures",
+            "observed",
+            "producer",
+            "source_sha256",
+            "unknown"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "observed_service_peak": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "parallelism": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "permissions_ref": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+      "type": "string"
+    },
+    "profile": {
+      "const": "decode-timing-report.v1"
+    },
+    "run_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "scope": {
+      "enum": [
+        "host",
+        "synthetic"
+      ]
+    },
+    "session_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+      "type": "string"
+    },
+    "timing": {
+      "additionalProperties": false,
+      "properties": {
+        "adjudicated": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "applications_per_second": {
+          "minimum": 0,
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "arrival_count": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "capture_duration_ns": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "censored": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "end_to_end": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "p50_ns": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "p95_ns": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "p99_ns": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "count",
+            "p50_ns",
+            "p95_ns",
+            "p99_ns"
+          ],
+          "type": "object"
+        },
+        "final_outstanding": {
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "initial_outstanding": {
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "miss_fraction": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "missed": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "missing_applications": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "observed_applications": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "on_time": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "peak_outstanding": {
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "queue_wait": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "p50_ns": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "p95_ns": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "p99_ns": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "count",
+            "p50_ns",
+            "p95_ns",
+            "p99_ns"
+          ],
+          "type": "object"
+        },
+        "rounds": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "attempt_id": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+                "type": "string"
+              },
+              "deadline_status": {
+                "enum": [
+                  "censored",
+                  "missed",
+                  "on_time"
+                ]
+              },
+              "latency_ns": {
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "queue_wait_ns": {
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "round_id": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+                "type": "string"
+              },
+              "service_ns": {
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "attempt_id",
+              "deadline_status",
+              "latency_ns",
+              "queue_wait_ns",
+              "round_id",
+              "service_ns"
+            ],
+            "type": "object"
+          },
+          "maxItems": 8192,
+          "type": "array"
+        },
+        "service": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "p50_ns": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "p95_ns": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "p99_ns": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "count",
+            "p50_ns",
+            "p95_ns",
+            "p99_ns"
+          ],
+          "type": "object"
+        },
+        "warmup_excluded": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "adjudicated",
+        "applications_per_second",
+        "arrival_count",
+        "capture_duration_ns",
+        "censored",
+        "end_to_end",
+        "final_outstanding",
+        "initial_outstanding",
+        "miss_fraction",
+        "missed",
+        "missing_applications",
+        "observed_applications",
+        "on_time",
+        "peak_outstanding",
+        "queue_wait",
+        "rounds",
+        "service",
+        "warmup_excluded"
+      ],
+      "type": "object"
+    },
+    "trace_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "warmup_start_ns": {
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "capture_end_ns",
+    "capture_start_ns",
+    "clock",
+    "clock_sha256",
+    "config_sha256",
+    "decoder_revision",
+    "initial_complete",
+    "logical",
+    "observed_service_peak",
+    "parallelism",
+    "permissions_ref",
+    "profile",
+    "run_sha256",
+    "scope",
+    "session_id",
+    "timing",
+    "trace_sha256",
+    "warmup_start_ns"
+  ],
+  "type": "object"
+}

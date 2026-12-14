@@ -27,7 +27,7 @@ pytest==9.2.0
 pytest-cov==7.1.0
 PyYAML==6.0.4
 reuse==6.3.0
-ruff==0.17.6
+ruff==0.17.7
 toml-sort==0.26.0
 towncrier==26.9.0
 types-jsonschema==4.26.0.20261006

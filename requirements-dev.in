@@ -34,7 +34,7 @@ types-jsonschema==4.26.0.20261006
 types-Markdown==3.11.4.20261128
 types-PyYAML==6.0.12.20261122
 typos==1.53.0
-uv==0.13.12
+uv==0.13.14
 yamllint==1.38.0
 zizmor==1.33.1
 

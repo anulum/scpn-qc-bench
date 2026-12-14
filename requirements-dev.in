@@ -32,7 +32,7 @@ toml-sort==0.26.0
 towncrier==26.9.0
 types-jsonschema==4.26.0.20261006
 types-Markdown==3.11.4.20261128
-types-PyYAML==6.0.12.20261122
+types-PyYAML==6.0.12.20261206
 typos==1.53.0
 uv==0.13.12
 yamllint==1.38.0

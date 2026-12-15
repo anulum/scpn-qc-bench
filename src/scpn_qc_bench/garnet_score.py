@@ -10,17 +10,15 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
-import math
-import random
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 from statistics import fmean
 from typing import Any, TextIO
 
-from ._timing_records import read_file
+from ._garnet_common import canonical_hash, cell_losses, read, sensitivity
+from ._timing_records import is_object
 
 __all__ = ["lineage", "main", "score"]
 
@@ -30,73 +28,6 @@ MODELS = {
     "pooled_past": "aeb4b6b706afdc198b341ffa310b71d32502dbb53b433b8e0bca12afe71561fb",
 }
 CELLS = ("d8_even", "d8_odd", "d12_even", "d12_odd")
-
-
-def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    obj = dict(pairs)
-    if len(obj) != len(pairs):
-        raise ValueError("duplicate JSON member")
-    return obj
-
-
-def _decode(raw: bytes) -> dict[str, Any]:
-    if len(raw) > 4 * 1024 * 1024:
-        raise ValueError("benchmark input exceeds 4 MiB")
-    try:
-        obj = json.loads(raw.decode("utf8"), object_pairs_hook=_unique)
-    except RecursionError as exc:
-        raise ValueError("nested input exceeds limit") from exc
-    if not isinstance(obj, dict):
-        raise ValueError("expected a JSON object")
-    return obj
-
-
-def _read(path: Path) -> dict[str, Any]:
-    return _decode(read_file(path))
-
-
-def _hash(value: object) -> str:
-    return hashlib.sha256(
-        json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
-    ).hexdigest()
-
-
-def _loss(prob: dict[str, float], cells: dict[str, Any]) -> dict[str, float]:
-    logs = []
-    briers = []
-    for k, p in prob.items():
-        y = cells[k]["leaked"] / cells[k]["shots"]
-        logs.append(-y * math.log(p) - (1 - y) * math.log1p(-p))
-        briers.append(y * (1 - p) ** 2 + (1 - y) * p**2)
-    return {"log_loss": fmean(logs), "brier": fmean(briers)}
-
-
-def _sensitivity(delta: list[float], *, contiguous: bool) -> dict[str, Any]:
-    if len(delta) < 2:
-        return {
-            "mean": fmean(delta) if delta else None,
-            "leave_one_out_range": None,
-            "block_interval": None,
-        }
-    leave = [fmean(delta[:i] + delta[i + 1 :]) for i in range(len(delta))]
-    interval = None
-    if contiguous and len(delta) >= 4:
-        rng = random.Random(17)  # nosec B311 - reproducible paired statistical resampling
-        samples = []
-        n = len(delta)
-        for _ in range(2000):
-            draw: list[float] = []
-            for _j in range((n + 1) // 2):
-                start = rng.randrange(n)
-                draw.extend((delta[start], delta[(start + 1) % n]))
-            samples.append(fmean(draw[:n]))
-        samples.sort()
-        interval = [samples[49], samples[1949]]
-    return {
-        "mean": fmean(delta),
-        "leave_one_out_range": [min(leave), max(leave)],
-        "block_interval": interval,
-    }
 
 
 def lineage(history: list[dict[str, Any]], target: dict[str, Any], design: str) -> dict[str, Any]:
@@ -110,49 +41,70 @@ def lineage(history: list[dict[str, Any]], target: dict[str, Any], design: str) 
         "experiment_design_sha256": design,
         "target_epoch": target["calibration"],
         "training_epochs": [h["calibration"] for h in history],
-        "training_manifest_sha256": _hash(history),
+        "training_manifest_sha256": canonical_hash(history),
         "feature_cutoff": history[-1]["date"] + "T23:59:59Z",
     }
 
 
+def _baselines(
+    directory: Path,
+    idx: int,
+    common: dict[str, Any],
+    history: list[dict[str, Any]],
+    target: dict[str, Any],
+) -> tuple[dict[str, dict[str, float] | None], dict[str, dict[str, float]]]:
+    """Verify each baseline forecast of one epoch against its analytic expectation.
+
+    Returns the losses of each model (None for a withdrawn model) and its expected probabilities.
+    """
+    scores: dict[str, dict[str, float] | None] = {}
+    methods: dict[str, dict[str, float]] = {}
+    for m, model in MODELS.items():
+        subset = history[-1:] if m == "last_epoch" else history
+        expected = {
+            k: (sum(h["cells"][k]["leaked"] for h in subset) + 0.5) / (12288 * len(subset) + 1)
+            for k in CELLS
+        }
+        methods[m] = expected
+        pred = read(directory / f"epoch-{idx + 1:02d}.{m}.json")
+        out = pred.pop("output", None)
+        if canonical_hash(pred) != canonical_hash(
+            {**common, "model_sha256": model}
+        ) or not is_object(out):
+            raise ValueError("forecast lineage, method or fold mismatch")
+        if out == {"status": "abstain", "reason": "model_withdrawn"}:
+            scores[m] = None
+            continue
+        if canonical_hash(out) != canonical_hash({"status": "forecast", "probabilities": expected}):
+            raise ValueError("output differs from declared historical baseline")
+        # The canonical hash above proves that the output equals the expected probabilities.
+        scores[m] = cell_losses(expected, target["cells"])
+    return scores, methods
+
+
 def score(directory: Path) -> dict[str, Any]:
     """Verify labels, provenance and analytic baseline forecasts before any aggregation."""
-    packs = [_read(directory / f"epoch-{i:02d}.label.json") for i in range(1, 13)]
-    if _hash(packs) != CORPUS:
+    packs = [read(directory / f"epoch-{i:02d}.label.json") for i in range(1, 13)]
+    if canonical_hash(packs) != CORPUS:
         raise ValueError("historical label corpus differs from the qualified reconstruction")
     labels = [pack["label"] for pack in packs]
-    rows = []
+    rows: list[dict[str, Any]] = []
     paired: dict[str, list[dict[str, float]]] = {m: [] for m in MODELS}
     fallback: dict[str, list[float]] = {m: [] for m in MODELS}
     issued = {m: 0 for m in MODELS}
     reliability: dict[tuple[str, str, int], list[tuple[float, float]]] = {}
-    deltas = []
+    deltas: list[float] = []
     for idx, target in enumerate(labels[1:], 1):
         history = labels[:idx]
         common = lineage(history, target, packs[idx]["design"])
-        scores: dict[str, dict[str, float] | None] = {}
-        methods = {}
-        for m, model in MODELS.items():
-            subset = history[-1:] if m == "last_epoch" else history
-            expected = {
-                k: (sum(h["cells"][k]["leaked"] for h in subset) + 0.5) / (12288 * len(subset) + 1)
-                for k in CELLS
-            }
-            methods[m] = expected
-            pred = _read(directory / f"epoch-{idx + 1:02d}.{m}.json")
-            out = pred.pop("output", None)
-            if _hash(pred) != _hash({**common, "model_sha256": model}) or not isinstance(out, dict):
-                raise ValueError("forecast lineage, method or fold mismatch")
-            if out == {"status": "abstain", "reason": "model_withdrawn"}:
-                scores[m] = None
-                continue
-            if _hash(out) != _hash({"status": "forecast", "probabilities": expected}):
-                raise ValueError("output differs from declared historical baseline")
-            issued[m] += 1
-            scores[m] = _loss(out["probabilities"], target["cells"])
+        scores, methods = _baselines(directory, idx, common, history, target)
+        for m in MODELS:
+            issued[m] += scores[m] is not None
         for m in MODELS:
             item = scores[m]
-            fallback[m].append((item or _loss(methods["pooled_past"], target["cells"]))["log_loss"])
+            fallback[m].append(
+                (item or cell_losses(methods["pooled_past"], target["cells"]))["log_loss"]
+            )
         last, pooled = scores["last_epoch"], scores["pooled_past"]
         d = None
         if last is not None and pooled is not None:
@@ -198,7 +150,7 @@ def score(directory: Path) -> dict[str, Any]:
             for m, v in paired.items()
         },
         "fallback_pooled_log_loss": {m: fmean(v) for m, v in fallback.items()},
-        "pooled_minus_last": _sensitivity(deltas, contiguous=len(deltas) == len(rows)),
+        "pooled_minus_last": sensitivity(deltas, contiguous=len(deltas) == len(rows)),
         "calibration": calibration,
         "epochs": rows,
     }
@@ -219,6 +171,17 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
     int
         0 with the score report; 2 with an ``inadmissible`` report naming the reason.
         A malformed invocation exits 2 through the argument parser.
+
+    Examples
+    --------
+    An input that cannot be read is refused with a stated reason:
+
+    >>> import io
+    >>> stream = io.StringIO()
+    >>> main(["missing-archive"], output=stream)
+    2
+    >>> stream.getvalue().splitlines()
+    ['{"status": "inadmissible", "reason": "missing or unreadable benchmark input"}']
     """
     stream = sys.stdout if output is None else output
     parser = argparse.ArgumentParser(prog="scpn-qc-bench garnet score", description=__doc__)

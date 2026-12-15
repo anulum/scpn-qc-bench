@@ -23,9 +23,10 @@ from typing import Any
 import pytest
 
 from scpn_qc_bench import garnet_mixed_score
-from scpn_qc_bench._garnet_mixed_checks import X, _count_cdf, _vector, verify
+from scpn_qc_bench._garnet_common import canonical_hash
+from scpn_qc_bench._garnet_mixed_checks import X, count_cdf, verify
 from scpn_qc_bench.garnet_mixed_score import compare, main
-from scpn_qc_bench.garnet_score import CELLS, _hash, lineage, score
+from scpn_qc_bench.garnet_score import CELLS, lineage, score
 
 ARCHIVE: dict[str, Any] = json.loads(
     (Path(__file__).parent / "fixtures/garnet_archive.json").read_text(encoding="utf-8")
@@ -47,9 +48,9 @@ def _bundle(epoch: int = 2) -> dict[str, Any]:
 
 def _seal(bundle: dict[str, Any]) -> None:
     """Carry a change through every digest that binds it, as an honest producer would."""
-    bundle["hashes"]["fit"] = _hash(bundle["fit"])
-    bundle["prediction"]["model_sha256"] = _hash(bundle["hashes"])
-    bundle["intervals"]["prediction_sha256"] = _hash(bundle["prediction"])
+    bundle["hashes"]["fit"] = canonical_hash(bundle["fit"])
+    bundle["prediction"]["model_sha256"] = canonical_hash(bundle["hashes"])
+    bundle["intervals"]["prediction_sha256"] = canonical_hash(bundle["prediction"])
 
 
 def _check(change: Change | None = None, *, seal: bool = True) -> tuple[Any, Any]:
@@ -138,33 +139,36 @@ def test_withdrawn_bundle_returns_no_forecast() -> None:
     assert _check(_withdrawn) == (None, {})
 
 
+_BUNDLE_IDENTITY_AND_COMPANION_ARE_CHECKED_CASES: list[tuple[str, Change, bool]] = [
+    ("invalid mixed forecast fields", _item("note", "x"), True),
+    ("invalid mixed forecast fields", _inner("hashes", "note", "x"), False),
+    ("unknown implementation, policy or fit", _item("profile", "garnet-mixed-bundle.v2"), True),
+    ("unknown implementation, policy or fit", _inner("hashes", "policy", "0" * 64), False),
+    (
+        "unknown implementation, policy or fit",
+        _inner("hashes", "implementation", "0" * 64),
+        False,
+    ),
+    ("unknown implementation, policy or fit", _inner("fit", "iterations", 2), False),
+    ("lineage mismatch", _item("prediction", "forecast"), False),
+    ("lineage mismatch", lambda b: b["prediction"].pop("output"), False),
+    ("lineage mismatch", _inner("prediction", "target_epoch", LABELS[0]["calibration"]), True),
+    ("invalid mixed forecast fields", _inner("intervals", "note", "x"), True),
+    (
+        "interval companion mismatch",
+        _inner("intervals", "profile", "garnet-intervals.v2"),
+        True,
+    ),
+    ("interval companion mismatch", _inner("intervals", "prediction_sha256", "0" * 64), False),
+    ("interval companion mismatch", _inner("intervals", "level", 0.95), True),
+    ("interval companion mismatch", _inner("intervals", "shots", True), True),
+    ("interval companion mismatch", _inner("intervals", "shots", 100), True),
+]
+
+
 @pytest.mark.parametrize(
     ("reason", "change", "seal"),
-    [
-        ("invalid mixed forecast fields", _item("note", "x"), True),
-        ("invalid mixed forecast fields", _inner("hashes", "note", "x"), False),
-        ("unknown implementation, policy or fit", _item("profile", "garnet-mixed-bundle.v2"), True),
-        ("unknown implementation, policy or fit", _inner("hashes", "policy", "0" * 64), False),
-        (
-            "unknown implementation, policy or fit",
-            _inner("hashes", "implementation", "0" * 64),
-            False,
-        ),
-        ("unknown implementation, policy or fit", _inner("fit", "iterations", 2), False),
-        ("lineage mismatch", _item("prediction", "forecast"), False),
-        ("lineage mismatch", lambda b: b["prediction"].pop("output"), False),
-        ("lineage mismatch", _inner("prediction", "target_epoch", LABELS[0]["calibration"]), True),
-        ("invalid mixed forecast fields", _inner("intervals", "note", "x"), True),
-        (
-            "interval companion mismatch",
-            _inner("intervals", "profile", "garnet-intervals.v2"),
-            True,
-        ),
-        ("interval companion mismatch", _inner("intervals", "prediction_sha256", "0" * 64), False),
-        ("interval companion mismatch", _inner("intervals", "level", 0.95), True),
-        ("interval companion mismatch", _inner("intervals", "shots", True), True),
-        ("interval companion mismatch", _inner("intervals", "shots", 100), True),
-    ],
+    _BUNDLE_IDENTITY_AND_COMPANION_ARE_CHECKED_CASES,
 )
 def test_bundle_identity_and_companion_are_checked(reason: str, change: Change, seal: bool) -> None:
     """A bundle with other fields, pins, lineage or interval companion is refused."""
@@ -213,7 +217,7 @@ def test_forged_coefficient_with_resolved_intercepts_fails_the_coefficient_score
     def change(bundle: dict[str, Any]) -> None:
         beta = bundle["fit"]["beta"]
         beta[1] += 0.02
-        offsets = []
+        offsets: list[float] = []
         for row in HISTORY:
             offset = 0.0
             for _ in range(60):
@@ -239,53 +243,56 @@ def test_forged_covariance_is_refused() -> None:
     )
 
 
+_FORECAST_AND_INTERVALS_ARE_RECOMPUTED_CASES: list[tuple[str, Change]] = [
+    (
+        "invalid mixed forecast fields",
+        lambda b: b["prediction"].__setitem__("output", dict(ABSTAIN)),
+    ),
+    (
+        "invalid candidate status",
+        lambda b: b["prediction"]["output"].__setitem__("status", "other"),
+    ),
+    (
+        "invalid mixed forecast fields",
+        lambda b: b["prediction"]["output"]["probabilities"].pop("d8_even"),
+    ),
+    ("invalid mixed forecast fields", lambda b: b["intervals"]["cells"].pop("d8_even")),
+    (
+        "invalid risk",
+        lambda b: b["prediction"]["output"]["probabilities"].__setitem__("d8_even", 1.5),
+    ),
+    (
+        "invalid risk",
+        lambda b: b["prediction"]["output"]["probabilities"].__setitem__("d8_even", True),
+    ),
+    (
+        "incorrect predictive mean",
+        lambda b: b["prediction"]["output"]["probabilities"].__setitem__(
+            "d8_even", b["prediction"]["output"]["probabilities"]["d8_even"] + 1e-6
+        ),
+    ),
+    (
+        "invalid mixed forecast fields",
+        lambda b: b["intervals"]["cells"]["d8_even"].__setitem__("note", 1),
+    ),
+    ("invalid numeric state vector", _cell("latent_risk", [0.1, 0.2, 0.3])),
+    (
+        "incorrect latent risk interval",
+        lambda b: b["intervals"]["cells"]["d8_even"]["latent_risk"].__setitem__(
+            0, b["intervals"]["cells"]["d8_even"]["latent_risk"][0] + 0.01
+        ),
+    ),
+    ("invalid observed count bounds", _cell("observed_count", "all")),
+    ("invalid observed count bounds", _cell("observed_count", [4000])),
+    ("invalid observed count bounds", _cell("observed_count", [4000.0, 5000])),
+    ("invalid observed count bounds", _cell("observed_count", [4000, 12289])),
+    ("invalid observed count bounds", _cell("observed_count", [5000, 4000])),
+]
+
+
 @pytest.mark.parametrize(
     ("reason", "change"),
-    [
-        (
-            "invalid mixed forecast fields",
-            lambda b: b["prediction"].__setitem__("output", dict(ABSTAIN)),
-        ),
-        (
-            "invalid candidate status",
-            lambda b: b["prediction"]["output"].__setitem__("status", "other"),
-        ),
-        (
-            "invalid mixed forecast fields",
-            lambda b: b["prediction"]["output"]["probabilities"].pop("d8_even"),
-        ),
-        ("invalid mixed forecast fields", lambda b: b["intervals"]["cells"].pop("d8_even")),
-        (
-            "invalid risk",
-            lambda b: b["prediction"]["output"]["probabilities"].__setitem__("d8_even", 1.5),
-        ),
-        (
-            "invalid risk",
-            lambda b: b["prediction"]["output"]["probabilities"].__setitem__("d8_even", True),
-        ),
-        (
-            "incorrect predictive mean",
-            lambda b: b["prediction"]["output"]["probabilities"].__setitem__(
-                "d8_even", b["prediction"]["output"]["probabilities"]["d8_even"] + 1e-6
-            ),
-        ),
-        (
-            "invalid mixed forecast fields",
-            lambda b: b["intervals"]["cells"]["d8_even"].__setitem__("note", 1),
-        ),
-        ("invalid numeric state vector", _cell("latent_risk", [0.1, 0.2, 0.3])),
-        (
-            "incorrect latent risk interval",
-            lambda b: b["intervals"]["cells"]["d8_even"]["latent_risk"].__setitem__(
-                0, b["intervals"]["cells"]["d8_even"]["latent_risk"][0] + 0.01
-            ),
-        ),
-        ("invalid observed count bounds", _cell("observed_count", "all")),
-        ("invalid observed count bounds", _cell("observed_count", [4000])),
-        ("invalid observed count bounds", _cell("observed_count", [4000.0, 5000])),
-        ("invalid observed count bounds", _cell("observed_count", [4000, 12289])),
-        ("invalid observed count bounds", _cell("observed_count", [5000, 4000])),
-    ],
+    _FORECAST_AND_INTERVALS_ARE_RECOMPUTED_CASES,
 )
 def test_forecast_and_intervals_are_recomputed(reason: str, change: Change) -> None:
     """Each probability and interval must equal the independent recomputation."""
@@ -304,19 +311,20 @@ def test_count_bounds_are_the_exact_quantiles(index: int, step: int) -> None:
 
 def test_count_distribution_is_closed_at_both_ends() -> None:
     """Below zero the count distribution is 0 and at the shot count it is 1."""
-    assert _count_cdf(-1, 0.0, 1.0) == 0.0
-    assert _count_cdf(12288, 0.0, 1.0) == 1.0
-    assert 0.0 < _count_cdf(6144, 0.0, 1.0) < 1.0
-    assert _count_cdf(0, -20.0, 1.0) > 0.5
-    assert _count_cdf(12287, 20.0, 1.0) < 0.5
+    assert count_cdf(-1, 0.0, 1.0) == 0.0
+    assert count_cdf(12288, 0.0, 1.0) == 1.0
+    assert 0.0 < count_cdf(6144, 0.0, 1.0) < 1.0
+    assert count_cdf(0, -20.0, 1.0) > 0.5
+    assert count_cdf(12287, 20.0, 1.0) < 0.5
 
 
 def test_state_vector_and_iteration_bounds_are_exact() -> None:
     """State values lie in the closed interval of ±100 and iterations in 1 to 100."""
-    assert _vector([100.0, -100.0], 2) == [100.0, -100.0]
-    for value in ([101.0], [-101.0], [100.5]):
-        with pytest.raises(ValueError, match="invalid numeric state vector"):
-            _vector(value, 1)
+    for value in (101.0, -101.0, 100.5):
+        _refused("invalid numeric state vector", _inner("fit", "beta", [value, 0.0, 0.0, 0.0]))
+    for value in (100.0, -100.0):
+        # At the bound the vector is admitted, so the fit's own score equations refuse it instead.
+        _refused("score equation failed", _inner("fit", "beta", [value, 0.0, 0.0, 0.0]))
     for iterations in (1, 100):
         probabilities, _ = _check(_inner("fit", "iterations", iterations))
         assert set(probabilities) == set(CELLS)
@@ -368,7 +376,11 @@ def test_receipt_roster_and_corpus_are_checked(
     pack = copy.deepcopy(PACKS[11])
     pack["label"]["cells"]["d8_even"]["leaked"] += 1
     path.write_text(json.dumps(pack), encoding="utf-8")
-    monkeypatch.setattr(garnet_mixed_score, "score", lambda _directory: baseline)
+
+    def recorded(_directory: Path) -> dict[str, Any]:
+        return baseline
+
+    monkeypatch.setattr(garnet_mixed_score, "score", recorded)
     with pytest.raises(ValueError, match="label corpus mismatch"):
         _compare(directory)
 

@@ -18,7 +18,7 @@ from pathlib import Path
 from statistics import fmean
 from typing import TextIO
 
-from ._timing_records import digest, document, fields, identifier, integer, read_file
+from ._timing_records import digest, document, fields, identifier, integer, is_array, read_file
 
 __all__ = ["main", "score"]
 
@@ -27,7 +27,7 @@ SHARED = "family protocol clock outcome_evidence"
 
 
 def _roster(value: object) -> list[object]:
-    if not isinstance(value, list) or not 1 <= len(value) <= 1024:
+    if not is_array(value) or not 1 <= len(value) <= 1024:
         raise ValueError("invalid group roster")
     return value
 
@@ -41,8 +41,8 @@ def _prob(value: object) -> float:
 def _summary(pairs: list[tuple[float, float]]) -> dict[str, object]:
     """Compute group-equal proper loss and reliability on exactly these pairs."""
     buckets: dict[int, list[tuple[float, float]]] = {}
-    residuals = []
-    losses = []
+    residuals: list[float] = []
+    losses: list[float] = []
     for p, y in pairs:
         buckets.setdefault(min(9, int(10 * p)), []).append((p, y))
         residuals.append(y - p)
@@ -62,6 +62,73 @@ def _summary(pairs: list[tuple[float, float]]) -> dict[str, object]:
             for k in sorted(buckets)
         ],
     }
+
+
+def _predictions(pred: dict[str, object], history: list[str]) -> dict[str, dict[str, float | None]]:
+    """Read the forecast of each target group; a target never repeats or overlaps the history."""
+    predictions: dict[str, dict[str, float | None]] = {}
+    for item in _roster(pred["targets"]):
+        row = fields(item, "group feature_sha256 " + " ".join(METHODS))
+        gid = identifier(row["group"])
+        digest(row["feature_sha256"])
+        if gid in history or gid in predictions:
+            raise ValueError("overlapping forecast groups")
+        predictions[gid] = {
+            k: None if k == "candidate" and row[k] is None else _prob(row[k]) for k in METHODS
+        }
+    return predictions
+
+
+def _outcomes(
+    obs: dict[str, object],
+    predictions: dict[str, dict[str, float | None]],
+    registered_ns: int,
+    budget: int,
+) -> dict[str, float | None]:
+    """Read the observed excitation of each enrolled group, acquired after custody registration."""
+    actual: dict[str, float | None] = {}
+    for item in _roster(obs["rows"]):
+        row = fields(item, "group started_ns shots excited")
+        gid = identifier(row["group"])
+        if gid in actual or gid not in predictions:
+            raise ValueError("duplicate or unenrolled outcome")
+        start = row["started_ns"]
+        if start is not None and integer(start) <= registered_ns:
+            raise ValueError("outcome acquisition must follow custody registration")
+        shots = integer(row["shots"])
+        if shots == 0 and row["excited"] is None:
+            actual[gid] = None
+        else:
+            hits = integer(row["excited"])
+            if start is None or shots != budget or hits > shots:
+                raise ValueError("mismatched acquisition budget or missing start")
+            actual[gid] = hits / shots
+    return actual
+
+
+def _join(
+    predictions: dict[str, dict[str, float | None]], actual: dict[str, float | None]
+) -> tuple[
+    dict[str, list[tuple[float, float]]],
+    dict[str, list[tuple[float, float]]],
+    list[dict[str, object]],
+]:
+    """Join forecasts and observations: every observed pair, and the pairs the candidate also forecast."""
+    full: dict[str, list[tuple[float, float]]] = {k: [] for k in METHODS}
+    paired: dict[str, list[tuple[float, float]]] = {k: [] for k in METHODS}
+    rows: list[dict[str, object]] = []
+    for gid in sorted(predictions):
+        ps = predictions[gid]
+        y = actual[gid]
+        rows.append({"group": gid, "observed": y, "predictions": ps})
+        if y is None:
+            continue
+        for method, p in ps.items():
+            if p is not None:
+                full[method].append((p, y))
+                if ps["candidate"] is not None:
+                    paired[method].append((p, y))
+    return full, paired, rows
 
 
 def score(
@@ -92,49 +159,11 @@ def score(
     history = [identifier(item) for item in _roster(pred["history"])]
     if len(history) < 2 or len(set(history)) != len(history):
         raise ValueError("invalid historical cohort")
-    predictions: dict[str, dict[str, float | None]] = {}
-    for item in _roster(pred["targets"]):
-        row = fields(item, "group feature_sha256 " + " ".join(METHODS))
-        gid = identifier(row["group"])
-        digest(row["feature_sha256"])
-        if gid in history or gid in predictions:
-            raise ValueError("overlapping forecast groups")
-        predictions[gid] = {
-            k: None if k == "candidate" and row[k] is None else _prob(row[k]) for k in METHODS
-        }
-    actual: dict[str, float | None] = {}
-    for item in _roster(obs["rows"]):
-        row = fields(item, "group started_ns shots excited")
-        gid = identifier(row["group"])
-        if gid in actual or gid not in predictions:
-            raise ValueError("duplicate or unenrolled outcome")
-        start = row["started_ns"]
-        if start is not None and integer(start) <= registered_ns:
-            raise ValueError("outcome acquisition must follow custody registration")
-        shots = integer(row["shots"])
-        if shots == 0 and row["excited"] is None:
-            actual[gid] = None
-        else:
-            hits = integer(row["excited"])
-            if start is None or shots != budget or hits > shots:
-                raise ValueError("mismatched acquisition budget or missing start")
-            actual[gid] = hits / shots
+    predictions = _predictions(pred, history)
+    actual = _outcomes(obs, predictions, integer(registered_ns), budget)
     if predictions.keys() != actual.keys():
         raise ValueError("missing outcome row; explicitly record unavailable labels")
-    full = {k: [] for k in METHODS}  # type: dict[str,list[tuple[float,float]]]
-    paired = {k: [] for k in METHODS}  # type: dict[str,list[tuple[float,float]]]
-    rows = []
-    for gid in sorted(predictions):
-        ps = predictions[gid]
-        y = actual[gid]
-        rows.append({"group": gid, "observed": y, "predictions": ps})
-        if y is None:
-            continue
-        for method, p in ps.items():
-            if p is not None:
-                full[method].append((p, y))
-                if ps["candidate"] is not None:
-                    paired[method].append((p, y))
+    full, paired, rows = _join(predictions, actual)
     enrolled = len(rows)
     predicted = sum(v["candidate"] is not None for v in predictions.values())
     available = sum(y is not None for y in actual.values())
@@ -180,6 +209,17 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
     int
         0 with the score report; 2 with an ``inadmissible`` report naming the reason.
         A malformed invocation exits 2 through the argument parser.
+
+    Examples
+    --------
+    An input that cannot be read is refused with a stated reason:
+
+    >>> import io
+    >>> stream = io.StringIO()
+    >>> main(["missing-forecast.json", "missing-outcomes.json", "--frozen-sha256", "a" * 64, "--registered-ns", "1"], output=stream)
+    2
+    >>> stream.getvalue().splitlines()
+    ['{"status": "inadmissible", "reason": "cannot read input"}']
     """
     stream = sys.stdout if output is None else output
     parser = argparse.ArgumentParser(prog="scpn-qc-bench cooldown score", description=__doc__)

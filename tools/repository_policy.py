@@ -138,6 +138,7 @@ REQUIRED_PATHS = frozenset(
         "schemas/scpn_qc_bench.decode_timing_report.v1.schema.json.license",
         "src/scpn_qc_bench/__init__.py",
         "src/scpn_qc_bench/_garnet_mixed_checks.py",
+        "src/scpn_qc_bench/_garnet_common.py",
         "src/scpn_qc_bench/_timing_records.py",
         "src/scpn_qc_bench/command.py",
         "src/scpn_qc_bench/cooldown_score.py",
@@ -219,6 +220,9 @@ PUBLIC_PATHS = REQUIRED_PATHS | frozenset(
         "tools/check_accessibility.py",
         "tests/test_accessibility.py",
         "docs/assets/stylesheets/accessibility.css",
+        "tools/dead_code_report.py",
+        "tests/test_dead_code_report.py",
+        "tests/test_practice_lanes.py",
         "workflow-provenance.json",
         "workflow-provenance.json.license",
     )

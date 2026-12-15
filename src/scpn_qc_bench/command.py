@@ -77,6 +77,17 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
     int
         The group's exit code. 4, with a JSON ``invalid_invocation`` report, when no
         known group and action are named. Help exits zero.
+
+    Examples
+    --------
+    An unknown action is refused with a stated code:
+
+    >>> import io
+    >>> stream = io.StringIO()
+    >>> main(["garnet", "submit"], output=stream)
+    4
+    >>> stream.getvalue().splitlines()
+    ['{"code": "invalid_arguments", "status": "invalid_invocation"}']
     """
     stream = sys.stdout if output is None else output
     arguments = list(sys.argv[1:] if argv is None else argv)

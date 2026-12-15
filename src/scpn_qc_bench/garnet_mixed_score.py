@@ -17,9 +17,10 @@ from pathlib import Path
 from statistics import fmean
 from typing import Any, TextIO
 
+from ._garnet_common import canonical_hash, cell_losses, read, sensitivity
 from ._garnet_mixed_checks import verify
 from ._timing_records import read_file
-from .garnet_score import CELLS, CORPUS, MODELS, _hash, _loss, _read, _sensitivity, lineage, score
+from .garnet_score import CELLS, CORPUS, MODELS, lineage, score
 
 __all__ = ["compare", "main"]
 
@@ -27,11 +28,11 @@ __all__ = ["compare", "main"]
 def compare(directory: Path, receipts: Path) -> dict[str, Any]:
     """Check every receipt and compute paired historical scores and interval coverage."""
     baseline = score(directory)
-    packs = [_read(directory / f"epoch-{i:02d}.label.json") for i in range(1, 13)]
-    if _hash(packs) != CORPUS:
+    packs = [read(directory / f"epoch-{i:02d}.label.json") for i in range(1, 13)]
+    if canonical_hash(packs) != CORPUS:
         raise ValueError("label corpus mismatch")
     labels = [pack["label"] for pack in packs]
-    registry = _read(receipts)
+    registry = read(receipts)
     if set(registry) != {row["calibration"] for row in labels[1:]}:
         raise ValueError("incomplete candidate receipt roster")
     deltas: dict[str, list[float]] = {m: [] for m in MODELS}
@@ -39,8 +40,8 @@ def compare(directory: Path, receipts: Path) -> dict[str, Any]:
     calibration: dict[tuple[str, int], list[tuple[float, float]]] = {}
     widths: dict[str, list[float]] = {k: [] for k in CELLS}
     hits = {k: 0 for k in CELLS}
-    fallback = []
-    rows = []
+    fallback: list[dict[str, float]] = []
+    rows: list[dict[str, Any]] = []
     issued = 0
     for i, target in enumerate(labels[1:], 1):
         history = labels[:i]
@@ -53,10 +54,10 @@ def compare(directory: Path, receipts: Path) -> dict[str, Any]:
         )
         base = baseline["epochs"][i - 1]["scores"]
         metrics = None
-        cells = {}
+        cells: dict[str, dict[str, object]] = {}
         if ps is not None:
             issued += 1
-            metrics = _loss(ps, target["cells"])
+            metrics = cell_losses(ps, target["cells"])
             for k, p in ps.items():
                 count = target["cells"][k]["leaked"]
                 low, high = intervals[k]["observed_count"]
@@ -78,7 +79,7 @@ def compare(directory: Path, receipts: Path) -> dict[str, Any]:
             k: (sum(h["cells"][k]["leaked"] for h in history) + 0.5) / (i * 12288 + 1)
             for k in CELLS
         }
-        fallback.append(metrics or _loss(pooled, target["cells"]))
+        fallback.append(metrics or cell_losses(pooled, target["cells"]))
         rows.append(
             {
                 "epoch": i + 1,
@@ -104,7 +105,7 @@ def compare(directory: Path, receipts: Path) -> dict[str, Any]:
         "common_support": len(paired["mixed"]),
         "paired_means": {m: means(v) for m, v in paired.items()},
         "mixed_minus_baseline": {
-            m: _sensitivity(v, contiguous=len(v) == 11) for m, v in deltas.items()
+            m: sensitivity(v, contiguous=len(v) == 11) for m, v in deltas.items()
         },
         "fallback_pooled": means(fallback),
         "observed_intervals": {
@@ -149,6 +150,17 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
     int
         0 with the comparison report; 2 with an ``inadmissible`` report naming the
         reason. A malformed invocation exits 2 through the argument parser.
+
+    Examples
+    --------
+    An input that cannot be read is refused with a stated reason:
+
+    >>> import io
+    >>> stream = io.StringIO()
+    >>> main(["missing-archive", "missing-receipts.json"], output=stream)
+    2
+    >>> stream.getvalue().splitlines()
+    ['{"status": "inadmissible", "reason": "cannot read benchmark input"}']
     """
     stream = sys.stdout if output is None else output
     p = argparse.ArgumentParser(prog="scpn-qc-bench garnet-mixed compare", description=__doc__)

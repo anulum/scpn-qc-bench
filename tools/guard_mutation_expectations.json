@@ -5,6 +5,29 @@
    "guards": [
     {
      "count": 1,
+     "function": "unique_members",
+     "kind": "raise"
+    },
+    {
+     "count": 2,
+     "function": "decode",
+     "kind": "raise"
+    },
+    {
+     "count": 1,
+     "function": "sensitivity",
+     "kind": "return"
+    }
+   ],
+   "path": "src/scpn_qc_bench/_garnet_common.py",
+   "tests": [
+    "tests/test_garnet_score.py"
+   ]
+  },
+  {
+   "guards": [
+    {
+     "count": 1,
      "function": "_fields",
      "kind": "raise"
     },
@@ -14,17 +37,37 @@
      "kind": "raise"
     },
     {
-     "count": 5,
-     "function": "_check_fit",
+     "count": 2,
+     "function": "count_cdf",
+     "kind": "return"
+    },
+    {
+     "count": 2,
+     "function": "_fit_receipt",
+     "kind": "raise"
+    },
+    {
+     "count": 1,
+     "function": "_precision",
      "kind": "raise"
     },
     {
      "count": 2,
-     "function": "_count_cdf",
-     "kind": "return"
+     "function": "_check_fit",
+     "kind": "raise"
     },
     {
-     "count": 10,
+     "count": 4,
+     "function": "_bundle",
+     "kind": "raise"
+    },
+    {
+     "count": 5,
+     "function": "_check_cell",
+     "kind": "raise"
+    },
+    {
+     "count": 1,
      "function": "verify",
      "kind": "raise"
     },
@@ -113,13 +156,23 @@
      "kind": "raise"
     },
     {
-     "count": 10,
+     "count": 6,
      "function": "score",
      "kind": "raise"
     },
     {
      "count": 1,
-     "function": "score",
+     "function": "_predictions",
+     "kind": "raise"
+    },
+    {
+     "count": 3,
+     "function": "_outcomes",
+     "kind": "raise"
+    },
+    {
+     "count": 1,
+     "function": "_join",
      "kind": "continue"
     }
    ],
@@ -169,8 +222,23 @@
      "kind": "break"
     },
     {
-     "count": 10,
+     "count": 1,
      "function": "evaluate",
+     "kind": "raise"
+    },
+    {
+     "count": 3,
+     "function": "_registered",
+     "kind": "raise"
+    },
+    {
+     "count": 5,
+     "function": "_checked_prediction",
+     "kind": "raise"
+    },
+    {
+     "count": 1,
+     "function": "_paired_loss",
      "kind": "raise"
     }
    ],
@@ -196,27 +264,17 @@
    "guards": [
     {
      "count": 1,
-     "function": "_unique",
+     "function": "score",
      "kind": "raise"
     },
     {
      "count": 2,
-     "function": "_decode",
+     "function": "_baselines",
      "kind": "raise"
     },
     {
      "count": 1,
-     "function": "_sensitivity",
-     "kind": "return"
-    },
-    {
-     "count": 3,
-     "function": "score",
-     "kind": "raise"
-    },
-    {
-     "count": 1,
-     "function": "score",
+     "function": "_baselines",
      "kind": "continue"
     }
    ],

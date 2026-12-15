@@ -20,7 +20,7 @@ from typing import Any
 import pytest
 
 from scpn_qc_bench import cooldown_score
-from scpn_qc_bench.cooldown_score import _prob, _roster, main, score
+from scpn_qc_bench.cooldown_score import main, score
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples/cooldown"
 FORECAST = (EXAMPLE / "forecast.json").read_bytes()
@@ -177,7 +177,7 @@ def test_forecast_declarations_are_refused(changes: dict[str, object]) -> None:
         (dict(note="x"), "expected fields"),
     ],
 )
-def test_target_rows_are_refused(change: dict[str, object], reason: str) -> None:
+def test_target_rows_are_refused(change: dict[str, Any], reason: str) -> None:
     """A target that overlaps the history, repeats or carries an invalid forecast is refused."""
     targets = _targets()
     targets[0].update(change)
@@ -186,16 +186,40 @@ def test_target_rows_are_refused(change: dict[str, object], reason: str) -> None
         _score(outcomes, forecast=forecast)
 
 
-def test_roster_and_probability_bounds_are_exact() -> None:
-    """A roster holds 1 to 1,024 groups and a probability lies in the closed unit interval."""
-    assert (len(_roster([1])), len(_roster(list(range(1024))))) == (1, 1024)
-    for value in ("groups", [], list(range(1025))):
+def _enrolled(targets: list[dict[str, Any]] | str) -> dict[str, Any]:
+    """Score a forecast with these targets, each recorded as an unavailable label."""
+    raw, outcomes = _forecast(targets=targets)
+    rows = targets if isinstance(targets, list) else []
+    outcomes["rows"] = [
+        {"group": row["group"], "started_ns": None, "shots": 0, "excited": None} for row in rows
+    ]
+    return _score(outcomes, forecast=raw)
+
+
+def test_target_roster_bounds_are_exact() -> None:
+    """A forecast enrols 1 to 1,024 target groups; none, 1,025 or a non-list is refused."""
+    first = _targets()[0]
+    many = [{**first, "group": f"group-{index:04d}"} for index in range(1024)]
+    assert _enrolled([first])["enrolled"] == 1
+    assert _enrolled(many)["enrolled"] == 1024
+    for targets in ("groups", [], [*many, {**first, "group": "group-1024"}]):
         with pytest.raises(ValueError, match="invalid group roster"):
-            _roster(value)
-    assert (_prob(0), _prob(1), _prob(0.25)) == (0.0, 1.0, 0.25)
-    for probability in (True, -0.5, 1.5, "0.5"):
-        with pytest.raises(ValueError, match="invalid forecast probability"):
-            _prob(probability)
+            _enrolled(targets)
+
+
+@pytest.mark.parametrize("probability", [0, 1, 0.25])
+def test_probabilities_at_the_bounds_are_admitted(probability: float) -> None:
+    """A forecast probability of exactly 0 or 1 is admitted and reported as a float."""
+    report = _enrolled([{**_targets()[0], "physics": probability}])
+    value = report["groups"][0]["predictions"]["physics"]
+    assert (value, type(value)) == (float(probability), float)
+
+
+@pytest.mark.parametrize("probability", [True, -0.5, 1.5, "0.5"])
+def test_probabilities_outside_the_unit_interval_are_refused(probability: object) -> None:
+    """A boolean, a text value or a value outside [0, 1] is not a forecast probability."""
+    with pytest.raises(ValueError, match="invalid forecast probability"):
+        _enrolled([{**_targets()[0], "physics": probability}])
 
 
 def test_registration_at_the_cutoff_and_a_full_count_are_admitted() -> None:

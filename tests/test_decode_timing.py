@@ -21,6 +21,7 @@ from typing import Any
 
 import pytest
 from jsonschema import Draft202012Validator
+from jsonschema.protocols import Validator
 
 from scpn_qc_bench import decode_timing
 from scpn_qc_bench._timing_records import integer, rounds
@@ -359,7 +360,7 @@ def test_outcome_cohort_and_unknowns() -> None:
     assert (joint["observed"], joint["unknown"], joint["failure_fraction"]) == (0, 3, None)
 
 
-def _validator() -> Draft202012Validator:
+def _validator() -> Validator:
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
     assert schema["$id"] == SCHEMA_ID
@@ -412,7 +413,7 @@ def test_every_report_satisfies_the_schema() -> None:
         {"clock": {"clock_id": "c", "epoch": "e", "calibration_ref": "r", "resolution_ns": 0}},
     ],
 )
-def test_the_schema_refuses_a_changed_report(change: dict[str, object]) -> None:
+def test_the_schema_refuses_a_changed_report(change: dict[str, Any]) -> None:
     """A report with a changed constant, format or field does not satisfy the schema."""
     report = _report(TRACE, CLOCK, LOGICAL)
     assert list(_validator().iter_errors({**report, **change})) != []

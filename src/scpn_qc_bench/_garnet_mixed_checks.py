@@ -14,7 +14,9 @@ import math
 from statistics import NormalDist
 from typing import Any
 
-from .garnet_score import CELLS, _decode, _hash
+from ._garnet_common import canonical_hash, decode
+from ._timing_records import is_array, is_integers, is_number, is_numbers, is_object
+from .garnet_score import CELLS
 
 POLICY = "aa603034077d3d8e6cb21300bce7f44001c6165a914a84e3721b5436cc4412a9"
 IMPLEMENTATION = "2747387c663b8a6eee958c28f40d74a960c89a6036dba6f82068aa562d86fae0"
@@ -22,17 +24,13 @@ X = [(1.0, d, s, d * s) for d in (-1.0, 1.0) for s in (-1.0, 1.0)]
 
 
 def _fields(value: object, keys: str) -> dict[str, Any]:
-    if not isinstance(value, dict) or set(value) != set(keys.split()):
+    if not is_object(value) or set(value) != set(keys.split()):
         raise ValueError("invalid mixed forecast fields")
     return value
 
 
 def _vector(value: object, length: int) -> list[float]:
-    if (
-        not isinstance(value, list)
-        or len(value) != length
-        or any(type(v) not in (int, float) or not -100 <= v <= 100 for v in value)
-    ):
+    if not is_numbers(value) or len(value) != length or any(not -100 <= v <= 100 for v in value):
         raise ValueError("invalid numeric state vector")
     return [float(v) for v in value]
 
@@ -41,19 +39,25 @@ def _sigmoid(x: float) -> float:
     return 1 / (1 + math.exp(-x))
 
 
-def _check_fit(
+def _fit_receipt(
     state: object, history: list[dict[str, Any]]
-) -> tuple[list[float], list[list[float]]]:
-    """Verify the score equations and marginal covariance via a Schur complement."""
+) -> tuple[list[float], list[float], list[list[float]]]:
+    """Read the fit receipt: convergence, coefficients, training intercepts and a 4 x 4 covariance."""
     fit = _fields(state, "beta training_intercepts covariance iterations")
     if type(fit["iterations"]) is not int or not 1 <= fit["iterations"] <= 100:
         raise ValueError("invalid convergence receipt")
     beta = _vector(fit["beta"], 4)
     offsets = _vector(fit["training_intercepts"], len(history))
     raw = fit["covariance"]
-    if not isinstance(raw, list) or len(raw) != 4:
+    if not is_array(raw) or len(raw) != 4:
         raise ValueError("invalid covariance shape")
-    cov = [_vector(r, 4) for r in raw]
+    return beta, offsets, [_vector(r, 4) for r in raw]
+
+
+def _precision(
+    beta: list[float], offsets: list[float], history: list[dict[str, Any]]
+) -> tuple[list[list[float]], list[float]]:
+    """Accumulate the marginal precision and the coefficient gradient; each epoch's score equation holds."""
     prior = [1 / 4, 4.0, 4.0, 1 / 0.15**2]
     precision = [[prior[i] if i == j else 0.0 for j in range(4)] for i in range(4)]
     gradient = [-b * w for b, w in zip(beta, prior, strict=True)]
@@ -77,6 +81,15 @@ def _check_fit(
         for i in range(4):
             for j in range(4):
                 precision[i][j] -= cross[i] * cross[j] / diagonal
+    return precision, gradient
+
+
+def _check_fit(
+    state: object, history: list[dict[str, Any]]
+) -> tuple[list[float], list[list[float]]]:
+    """Verify the score equations and marginal covariance via a Schur complement."""
+    beta, offsets, cov = _fit_receipt(state, history)
+    precision, gradient = _precision(beta, offsets, history)
     if max(map(abs, gradient)) > 2e-4:
         raise ValueError("coefficient score equation failed")
     for i in range(4):
@@ -87,8 +100,12 @@ def _check_fit(
     return beta, cov
 
 
-def _count_cdf(k: int, mean: float, sd: float) -> float:
-    """Integrate P(p <= U) for U ~ Beta(k+1,n-k) in logit coordinates."""
+def count_cdf(k: int, mean: float, sd: float) -> float:
+    """Return the probability of at most ``k`` excitations of 12,288 shots under the logit-normal mixture.
+
+    It integrates P(p <= U) for U ~ Beta(k + 1, n - k) in logit coordinates. The distribution is closed:
+    0 below zero counts and 1 at the shot count.
+    """
     if k < 0:
         return 0.0
     if k >= 12288:
@@ -96,8 +113,8 @@ def _count_cdf(k: int, mean: float, sd: float) -> float:
     a, b = k + 1, 12288 - k
     center = math.log(a / b)
     scale = math.sqrt(1 / a + 1 / b)
-    weights = []
-    weighted = []
+    weights: list[float] = []
+    weighted: list[float] = []
     mode = a * math.log(a / (a + b)) + b * math.log(b / (a + b))
     for i in range(-768, 769):
         t = center + i * scale / 16
@@ -108,36 +125,77 @@ def _count_cdf(k: int, mean: float, sd: float) -> float:
     return math.fsum(weighted) / math.fsum(weights)
 
 
-def verify(
-    raw: bytes, registration: str, common: dict[str, Any], history: list[dict[str, Any]]
-) -> tuple[dict[str, float] | None, dict[str, Any]]:
+def _bundle(
+    raw: bytes, registration: str, common: dict[str, Any]
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """Read the registered bundle and check its digest, implementation, lineage and interval companion."""
     if hashlib.sha256(raw).hexdigest() != registration:
         raise ValueError("bundle differs from retained digest")
-    bundle = _fields(_decode(raw), "profile prediction hashes fit intervals")
+    bundle = _fields(decode(raw), "profile prediction hashes fit intervals")
     hashes = _fields(bundle["hashes"], "policy fit implementation")
     if bundle["profile"] != "garnet-mixed-bundle.v1" or hashes != {
         "policy": POLICY,
-        "fit": _hash(bundle["fit"]),
+        "fit": canonical_hash(bundle["fit"]),
         "implementation": IMPLEMENTATION,
     }:
         raise ValueError("unknown implementation, policy or fit")
     pred = bundle["prediction"]
     if (
-        not isinstance(pred, dict)
+        not is_object(pred)
         or "output" not in pred
-        or _hash({k: v for k, v in pred.items() if k != "output"})
-        != _hash({**common, "model_sha256": _hash(hashes)})
+        or canonical_hash({k: v for k, v in pred.items() if k != "output"})
+        != canonical_hash({**common, "model_sha256": canonical_hash(hashes)})
     ):
         raise ValueError("candidate training or target lineage mismatch")
     side = _fields(bundle["intervals"], "profile prediction_sha256 level shots cells")
     if (
         side["profile"] != "garnet-intervals.v1"
-        or side["prediction_sha256"] != _hash(pred)
+        or side["prediction_sha256"] != canonical_hash(pred)
         or side["level"] != 0.9
         or type(side["shots"]) is not int
         or side["shots"] != 12288
     ):
         raise ValueError("interval companion mismatch")
+    return bundle, pred, side
+
+
+def _check_cell(
+    p: object, ranges: object, x: tuple[float, ...], beta: list[float], cov: list[list[float]]
+) -> None:
+    """Check one cell's predictive mean, latent risk interval and binomial mixture count bounds."""
+    mean = sum(a * b for a, b in zip(beta, x, strict=True))
+    sd = math.sqrt(0.15**2 + sum(x[i] * x[j] * cov[i][j] for i in range(4) for j in range(4)))
+    if not is_number(p) or not 0 < p < 1:
+        raise ValueError("invalid risk")
+    # Fine midpoint integral with independent nodes and normal density normalization.
+    expected = math.fsum(
+        math.exp(-0.5 * ((i + 0.5) / 40) ** 2) * _sigmoid(mean + sd * (i + 0.5) / 40)
+        for i in range(-400, 400)
+    ) / (40 * math.sqrt(2 * math.pi))
+    if abs(expected - p) > 1e-10:
+        raise ValueError("incorrect predictive mean")
+    interval = _fields(ranges, "latent_risk observed_count")
+    risk = _vector(interval["latent_risk"], 2)
+    for bound, q in zip(risk, (0.05, 0.95), strict=True):
+        if abs(_sigmoid(mean + NormalDist().inv_cdf(q) * sd) - bound) > 1e-10:
+            raise ValueError("incorrect latent risk interval")
+    obs = interval["observed_count"]
+    if (
+        not is_integers(obs)
+        or len(obs) != 2
+        or any(not 0 <= k <= 12288 for k in obs)
+        or obs[0] > obs[1]
+    ):
+        raise ValueError("invalid observed count bounds")
+    for k, q in zip(obs, (0.05, 0.95), strict=True):
+        if count_cdf(k - 1, mean, sd) >= q + 1e-10 or count_cdf(k, mean, sd) < q - 1e-10:
+            raise ValueError("incorrect binomial mixture quantile")
+
+
+def verify(
+    raw: bytes, registration: str, common: dict[str, Any], history: list[dict[str, Any]]
+) -> tuple[dict[str, float] | None, dict[str, Any]]:
+    bundle, pred, side = _bundle(raw, registration, common)
     beta, cov = _check_fit(bundle["fit"], history)
     out = pred["output"]
     if out == {"status": "abstain", "reason": "model_withdrawn"} and side["cells"] == {}:
@@ -148,32 +206,5 @@ def verify(
     ps = _fields(fields["probabilities"], " ".join(CELLS))
     ranges = _fields(side["cells"], " ".join(CELLS))
     for cell, x in zip(CELLS, X, strict=True):
-        mean = sum(a * b for a, b in zip(beta, x, strict=True))
-        sd = math.sqrt(0.15**2 + sum(x[i] * x[j] * cov[i][j] for i in range(4) for j in range(4)))
-        p = ps[cell]
-        if type(p) not in (int, float) or not 0 < p < 1:
-            raise ValueError("invalid risk")
-        # Fine midpoint integral with independent nodes and normal density normalization.
-        expected = math.fsum(
-            math.exp(-0.5 * ((i + 0.5) / 40) ** 2) * _sigmoid(mean + sd * (i + 0.5) / 40)
-            for i in range(-400, 400)
-        ) / (40 * math.sqrt(2 * math.pi))
-        if abs(expected - p) > 1e-10:
-            raise ValueError("incorrect predictive mean")
-        interval = _fields(ranges[cell], "latent_risk observed_count")
-        risk = _vector(interval["latent_risk"], 2)
-        for bound, q in zip(risk, (0.05, 0.95), strict=True):
-            if abs(_sigmoid(mean + NormalDist().inv_cdf(q) * sd) - bound) > 1e-10:
-                raise ValueError("incorrect latent risk interval")
-        obs = interval["observed_count"]
-        if (
-            not isinstance(obs, list)
-            or len(obs) != 2
-            or any(type(k) is not int or not 0 <= k <= 12288 for k in obs)
-            or obs[0] > obs[1]
-        ):
-            raise ValueError("invalid observed count bounds")
-        for k, q in zip(obs, (0.05, 0.95), strict=True):
-            if _count_cdf(k - 1, mean, sd) >= q + 1e-10 or _count_cdf(k, mean, sd) < q - 1e-10:
-                raise ValueError("incorrect binomial mixture quantile")
+        _check_cell(ps[cell], ranges[cell], x, beta, cov)
     return ps, ranges

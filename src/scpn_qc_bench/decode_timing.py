@@ -18,7 +18,17 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import TextIO
 
-from ._timing_records import Round, digest, document, fields, identifier, integer, read_file, rounds
+from ._timing_records import (
+    Round,
+    digest,
+    document,
+    fields,
+    identifier,
+    integer,
+    is_array,
+    read_file,
+    rounds,
+)
 
 __all__ = ["analyze", "main"]
 
@@ -59,8 +69,10 @@ def _deadline(row: Round, end: int) -> str:
 
 
 def _results(records: list[Round], start: int, end: int, complete: bool) -> dict[str, object]:
-    rows = []
-    waits, services, latencies = [], [], []
+    rows: list[dict[str, object]] = []
+    waits: list[int] = []
+    services: list[int] = []
+    latencies: list[int] = []
     decisions: Counter[str] = Counter()
     for row in records:
         if row.ready < start:
@@ -137,7 +149,7 @@ def _join(
     ):
         raise ValueError("unsupported logical evidence or denominator")
     outcomes = side["outcomes"]
-    if not isinstance(outcomes, list) or len(outcomes) != len(cohort):
+    if not is_array(outcomes) or len(outcomes) != len(cohort):
         raise ValueError("logical outcomes must cover the arrival cohort")
     pending = cohort.copy()
     groups = {
@@ -257,6 +269,17 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
     int
         0 with the timing report; 2 with an ``inadmissible`` report naming the reason.
         A malformed invocation exits 2 through the argument parser.
+
+    Examples
+    --------
+    An input that cannot be read is refused with a stated reason:
+
+    >>> import io
+    >>> stream = io.StringIO()
+    >>> main(["missing-trace.json", "missing-clock.json"], output=stream)
+    2
+    >>> stream.getvalue().splitlines()
+    ['{"status": "inadmissible", "reason": "cannot read input"}']
     """
     stream = sys.stdout if output is None else output
     parser = argparse.ArgumentParser(prog="scpn-qc-bench decode-timing audit", description=__doc__)

@@ -94,6 +94,35 @@ directory = "security"
 name = "Security"
 showcontent = true
 
+[tool.basedpyright]
+include = ["src/scpn_qc_bench", "tests/test_command.py", "tests/test_cooldown_score.py", "tests/test_decode_timing.py", "tests/test_garnet_lag.py", "tests/test_garnet_mixed.py", "tests/test_garnet_score.py"]
+extraPaths = ["src", "tools"]
+pythonVersion = "3.13"
+pythonPlatform = "Linux"
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"
+
+[tool.deptry]
+known_first_party = ["scpn_qc_bench"]
+
+[tool.importlinter]
+root_package = "scpn_qc_bench"
+
+[[tool.importlinter.contracts]]
+name = "SCPN QC Bench: the command above the capabilities, each module in its measured layer"
+type = "layers"
+containers = ["scpn_qc_bench"]
+exhaustive = true
+layers = [
+    "command",
+    "garnet_mixed_score",
+    "_garnet_mixed_checks : garnet_lag_score",
+    "garnet_score",
+    "_garnet_common : cooldown_score : decode_timing",
+    "_timing_records",
+]
+
 [tool.mypy]
 python_version = "3.13"
 strict = true
@@ -107,7 +136,7 @@ cache_dir = ".tool-cache/mypy"
 testpaths = ["tests"]
 pythonpath = ["src", "tools"]
 addopts = "--strict-config --strict-markers"
-filterwarnings = ["error::pytest.PytestConfigWarning"]
+filterwarnings = ["error", "error::pytest.PytestConfigWarning"]
 
 [tool.coverage.run]
 branch = true

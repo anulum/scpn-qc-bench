@@ -15,8 +15,37 @@ import re
 import stat
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypeIs
 
 MAX_BYTES = 4 * 1024 * 1024
+
+
+def is_object(value: object) -> TypeIs[dict[str, object]]:
+    """Return whether ``value`` is a JSON object.
+
+    JSON parsing gives every key of an object as a string, so only the container is checked.
+    """
+    return isinstance(value, dict)
+
+
+def is_array(value: object) -> TypeIs[list[object]]:
+    """Return whether ``value`` is a JSON array."""
+    return isinstance(value, list)
+
+
+def is_number(value: object) -> TypeIs[int | float]:
+    """Return whether ``value`` is a JSON number; a boolean is not a number."""
+    return type(value) in (int, float)
+
+
+def is_numbers(value: object) -> TypeIs[list[int | float]]:
+    """Return whether ``value`` is a JSON array of numbers; a boolean is not a number."""
+    return is_array(value) and all(type(item) in (int, float) for item in value)
+
+
+def is_integers(value: object) -> TypeIs[list[int]]:
+    """Return whether ``value`` is a JSON array of integers; a boolean is not an integer."""
+    return is_array(value) and all(type(item) is int for item in value)
 
 
 def read_file(path: Path) -> bytes:
@@ -33,7 +62,7 @@ def read_file(path: Path) -> bytes:
 
 
 def fields(value: object, names: str) -> dict[str, object]:
-    if not isinstance(value, dict) or set(value) != set(names.split()):
+    if not is_object(value) or set(value) != set(names.split()):
         raise ValueError(f"expected fields: {names}")
     return value
 
@@ -47,7 +76,7 @@ def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
-def document(raw: bytes, profile: str, names: str) -> dict[str, object]:
+def document(raw: object, profile: str, names: str) -> dict[str, object]:
     if not isinstance(raw, bytes) or len(raw) > MAX_BYTES:
         raise ValueError("expected original document bytes within 4 MiB")
     try:
@@ -90,9 +119,9 @@ class Round:
 
 
 def rounds(value: object, warmup: int, end: int) -> list[Round]:
-    if not isinstance(value, list) or not 1 <= len(value) <= 8192:
+    if not is_array(value) or not 1 <= len(value) <= 8192:
         raise ValueError("expected 1 to 8192 round records")
-    records = []
+    records: list[Round] = []
     round_ids: set[str] = set()
     attempts: set[str] = set()
     previous = warmup

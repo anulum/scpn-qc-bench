@@ -21,8 +21,8 @@ from typing import Any
 import pytest
 
 from scpn_qc_bench import garnet_lag_score
-from scpn_qc_bench.garnet_lag_score import _oracle, evaluate, main
-from scpn_qc_bench.garnet_score import _loss
+from scpn_qc_bench._garnet_common import cell_losses
+from scpn_qc_bench.garnet_lag_score import evaluate, main
 
 ARCHIVE: dict[str, Any] = json.loads(
     (Path(__file__).parent / "fixtures/garnet_archive.json").read_text(encoding="utf-8")
@@ -128,14 +128,17 @@ def test_fit_state_and_training_pairs_are_recomputed(directory: Path, change: Ch
     _refused(directory, "fit state or number of eligible training pairs differs")
 
 
+_FIT_PARAMETERS_ARE_RECOMPUTED_CASES: list[tuple[int, Change]] = [
+    (5, lambda b: b.__setitem__("slope", b["slope"] + 1e-6)),
+    (5, _set("slope", None)),
+    (5, _set("slope", "steep")),
+    (2, _set("center", 0.0)),
+]
+
+
 @pytest.mark.parametrize(
     ("epoch", "change"),
-    [
-        (5, lambda b: b.__setitem__("slope", b["slope"] + 1e-6)),
-        (5, _set("slope", None)),
-        (5, _set("slope", "steep")),
-        (2, _set("center", 0.0)),
-    ],
+    _FIT_PARAMETERS_ARE_RECOMPUTED_CASES,
 )
 def test_fit_parameters_are_recomputed(directory: Path, epoch: int, change: Change) -> None:
     """A centre or slope that is not the independent fit's value, or its absence, is refused."""
@@ -149,13 +152,16 @@ def test_fallback_must_be_the_pooled_forecast_exactly(directory: Path) -> None:
     _refused(directory, "inexact fallback")
 
 
+_PREDICTION_LINEAGE_AND_OUTPUT_FIELDS_ARE_FIXED_CASES: list[Change] = [
+    lambda b: b["prediction"].__setitem__("model_sha256", "0" * 64),
+    lambda b: b["prediction"]["output"].__setitem__("note", "x"),
+    lambda b: b["prediction"]["output"].__setitem__("status", "abstain"),
+]
+
+
 @pytest.mark.parametrize(
     "change",
-    [
-        lambda b: b["prediction"].__setitem__("model_sha256", "0" * 64),
-        lambda b: b["prediction"]["output"].__setitem__("note", "x"),
-        lambda b: b["prediction"]["output"].__setitem__("status", "abstain"),
-    ],
+    _PREDICTION_LINEAGE_AND_OUTPUT_FIELDS_ARE_FIXED_CASES,
 )
 def test_prediction_lineage_and_output_fields_are_fixed(directory: Path, change: Change) -> None:
     """A fitted prediction under another model, or with other output fields, is refused."""
@@ -163,9 +169,15 @@ def test_prediction_lineage_and_output_fields_are_fixed(directory: Path, change:
     _refused(directory, "prediction lineage or output fields differ")
 
 
+_PROBABILITIES_ARE_RECOMPUTED_CASES: list[Change] = [
+    _probability(1e-6),
+    lambda b: b["prediction"]["output"]["probabilities"].pop("d8_even"),
+]
+
+
 @pytest.mark.parametrize(
     "change",
-    [_probability(1e-6), lambda b: b["prediction"]["output"]["probabilities"].pop("d8_even")],
+    _PROBABILITIES_ARE_RECOMPUTED_CASES,
 )
 def test_probabilities_are_recomputed(directory: Path, change: Change) -> None:
     """A probability that differs from the independent fit, or a missing cell, is refused."""
@@ -177,20 +189,19 @@ def test_paired_loss_is_cross_checked(directory: Path, monkeypatch: pytest.Monke
     """A loss routine that disagrees with the direct count formula is refused."""
 
     def shifted(prob: dict[str, float], cells: dict[str, Any]) -> dict[str, float]:
-        loss = _loss(prob, cells)
+        loss = cell_losses(prob, cells)
         return {**loss, "log_loss": loss["log_loss"] + 1e-6}
 
-    monkeypatch.setattr(garnet_lag_score, "_loss", shifted)
+    monkeypatch.setattr(garnet_lag_score, "cell_losses", shifted)
     _refused(directory, "independent paired loss mismatch")
 
 
-def test_independent_fit_states() -> None:
-    """The independent fit names an empty or constant prefix and refuses to report a divergent one."""
-    pooled = {"d8_even": 0.4}
-    assert _oracle(LABELS[:1], [1.0], pooled) == ("empty_training", None, None, pooled)
-    assert _oracle(LABELS[:2], [1.0, 2.0], pooled) == ("constant_training", 1.0, None, pooled)
-    with pytest.raises(ValueError, match="failed to converge"):
-        _oracle(LABELS[:3], [float("nan"), 1.0, 2.0], pooled)
+def test_an_unconverged_independent_fit_is_refused(
+    directory: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A fit that has not converged within its Newton steps is refused, not reported."""
+    monkeypatch.setattr(garnet_lag_score, "NEWTON_STEPS", 1)
+    _refused(directory, "independent scalar fit failed to converge")
 
 
 def test_entry_point_refuses_through_the_argument_parser(

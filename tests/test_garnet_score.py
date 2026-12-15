@@ -21,7 +21,8 @@ from typing import Any
 import pytest
 
 from scpn_qc_bench import garnet_score
-from scpn_qc_bench.garnet_score import _decode, _sensitivity, main, score
+from scpn_qc_bench._garnet_common import decode, sensitivity
+from scpn_qc_bench.garnet_score import main, score
 
 ARCHIVE: dict[str, Any] = json.loads(
     (Path(__file__).parent / "fixtures/garnet_archive.json").read_text(encoding="utf-8")
@@ -129,23 +130,23 @@ def test_wrong_forecast_or_mode_is_refused(directory: Path) -> None:
 
 def test_sensitivity_states_what_the_sample_supports() -> None:
     """Fewer than two deltas give a mean only; a block interval needs four contiguous deltas."""
-    assert _sensitivity([], contiguous=True) == {
+    assert sensitivity([], contiguous=True) == {
         "mean": None,
         "leave_one_out_range": None,
         "block_interval": None,
     }
-    assert _sensitivity([0.5], contiguous=True)["mean"] == 0.5
-    short = _sensitivity([1.0, 2.0, 4.0], contiguous=True)
+    assert sensitivity([0.5], contiguous=True)["mean"] == 0.5
+    short = sensitivity([1.0, 2.0, 4.0], contiguous=True)
     assert (short["leave_one_out_range"], short["block_interval"]) == ([1.5, 3.0], None)
-    assert _sensitivity([1.0, 2.0, 3.0, 4.0], contiguous=False)["block_interval"] is None
-    low, high = _sensitivity([1.0, 2.0, 3.0, 4.0], contiguous=True)["block_interval"]
+    assert sensitivity([1.0, 2.0, 3.0, 4.0], contiguous=False)["block_interval"] is None
+    low, high = sensitivity([1.0, 2.0, 3.0, 4.0], contiguous=True)["block_interval"]
     assert 1.0 <= low <= high <= 4.0
-    assert _sensitivity([1.0, 3.0], contiguous=True)["leave_one_out_range"] == [1.0, 3.0]
+    assert sensitivity([1.0, 3.0], contiguous=True)["leave_one_out_range"] == [1.0, 3.0]
 
 
 def test_wire_size_limit_is_exact() -> None:
     """A record of exactly 4 MiB is decoded; the limit refuses only what exceeds it."""
-    assert _decode(b'{"a": 1}'.ljust(4 * 1024 * 1024)) == {"a": 1}
+    assert decode(b'{"a": 1}'.ljust(4 * 1024 * 1024)) == {"a": 1}
 
 
 @pytest.mark.parametrize(
@@ -160,7 +161,7 @@ def test_wire_size_limit_is_exact() -> None:
 def test_wire_records_are_bounded_objects_with_unique_members(raw: bytes, reason: str) -> None:
     """Oversized, deeply nested, non-object or duplicate-member input is refused."""
     with pytest.raises(ValueError, match=reason):
-        _decode(raw)
+        decode(raw)
 
 
 def test_entry_point_reports_refusals(

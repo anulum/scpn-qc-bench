@@ -455,8 +455,8 @@ def test_module_runs_as_a_script(
     assert json.loads(capsys.readouterr().out)["enrolled"] == 12
 
 
-# Boundary regressions from the independent review of the reviewed equivalent mutants (AUDIT 081115Z, 081748Z,
-# 082310Z). Each pins one tolerance comparison at exact equality, so its boundary mutant is observable.
+# Boundary regressions from the independent review of the reviewed equivalent mutants. Each pins one tolerance
+# comparison at exact equality, so its boundary mutant is observable.
 def _verify_epoch(epoch: int, bundle: dict[str, Any]) -> tuple[Any, Any]:
     _seal(bundle)
     raw = json.dumps(bundle).encode()

@@ -4,27 +4,37 @@
     {
       "justification": "Differs only when a coefficient gradient component equals 2e-4 exactly. Every admissible fit lies within a strong-convexity radius of the qualified fit, so the last addend of each component stays above 0.1; both operands of that addition then lie on a binary grid coarser than the denominator of 2e-4. Certified by tests/test_garnet_equivalents.py::test_no_admissible_fit_puts_a_coefficient_gradient_exactly_at_its_tolerance.",
       "mutant_id": "src/scpn_qc_bench/_garnet_mixed_checks.py::_check_fit#0::compare0.0:Gt->GtE",
-      "reviewer": "codex-01a237a5 (independent analysis); claude-d14a0954 (independent validation)"
+      "mutant_sha256": "11681bb6d4e7d79df0137d988430bab0b561119fd386ed2e43c1c6bd03ee96f9",
+      "reviewer": "codex-01a237a5 (independent analysis); claude-d14a0954 (independent validation)",
+      "source_sha256": "cc5f3aded87479427dd693c0335d09adad5ff1967452757df01271c89e5f81dc"
     },
     {
       "justification": "Differs only when a predictive mean residual equals 1e-10 exactly. An admitted fit keeps every predictive mean above 6e-4, so both operands lie on a binary grid coarser than the denominator of 1e-10. Certified by tests/test_garnet_equivalents.py::test_no_admissible_cell_puts_a_risk_or_its_mean_exactly_at_its_tolerance.",
       "mutant_id": "src/scpn_qc_bench/_garnet_mixed_checks.py::_check_cell#1::compare0.0:Gt->GtE",
-      "reviewer": "codex-01a237a5 (independent analysis); claude-d14a0954 (independent validation)"
+      "mutant_sha256": "80e47aacbc98d46970396ae3d5e6e7102b253cdf131ff91abd6de865086705f1",
+      "reviewer": "codex-01a237a5 (independent analysis); claude-d14a0954 (independent validation)",
+      "source_sha256": "cc5f3aded87479427dd693c0335d09adad5ff1967452757df01271c89e5f81dc"
     },
     {
       "justification": "Differs only when a latent risk bound residual equals 1e-10 exactly. An admitted fit and covariance keep every latent bound above 6e-4, so both operands lie on a binary grid coarser than the denominator of 1e-10. Certified by tests/test_garnet_equivalents.py::test_no_admissible_cell_puts_a_risk_or_its_mean_exactly_at_its_tolerance.",
       "mutant_id": "src/scpn_qc_bench/_garnet_mixed_checks.py::_check_cell#2::compare0.0:Gt->GtE",
-      "reviewer": "codex-01a237a5 (independent analysis); claude-d14a0954 (independent validation)"
+      "mutant_sha256": "c63e50c370ee0bf4a3fa870a55256fb7d4c24243f0e82f0ac1f8a160dadb83f1",
+      "reviewer": "codex-01a237a5 (independent analysis); claude-d14a0954 (independent validation)",
+      "source_sha256": "cc5f3aded87479427dd693c0335d09adad5ff1967452757df01271c89e5f81dc"
     },
     {
       "justification": "Differs only when a Newton step equals 1e-13 exactly. The steps depend only on the digest-bound label corpus and readout roster, never on a forecast, so the 36 steps of the qualified replay are fixed; none is within 1e-14 of 1e-13. Certified by tests/test_garnet_equivalents.py::test_no_newton_step_of_the_qualified_replay_equals_its_stopping_tolerance.",
       "mutant_id": "src/scpn_qc_bench/garnet_lag_score.py::_oracle#2::compare0.0:Lt->LtE",
-      "reviewer": "codex-01a237a5 (independent analysis); claude-d14a0954 (independent validation)"
+      "mutant_sha256": "87e7a6e4285e29545b4a45b22007e4ae23bce69bdd354646d39c1cf0ad19802a",
+      "reviewer": "codex-01a237a5 (independent analysis); claude-d14a0954 (independent validation)",
+      "source_sha256": "7f37b593e1621d3bfa75fcd8d90d6da84cbc582a19592ba272abe21355ef6fa2"
     },
     {
       "justification": "Differs only when the two paired losses differ by 1e-10 exactly. Both are cross-entropies of the observed counts, so each is at least their entropy (above 0.65); both operands lie on a binary grid coarser than the denominator of 1e-10. Certified by tests/test_garnet_equivalents.py::test_both_paired_losses_stay_above_the_entropy_of_the_observed_counts.",
       "mutant_id": "src/scpn_qc_bench/garnet_lag_score.py::_paired_loss#0::compare0.0:Gt->GtE",
-      "reviewer": "codex-01a237a5 (independent analysis); claude-d14a0954 (independent validation)"
+      "mutant_sha256": "48d9adde5f092db5582c51d2e15c387099bd24c9705aed6c5a4caba3fb5ba88f",
+      "reviewer": "codex-01a237a5 (independent analysis); claude-d14a0954 (independent validation)",
+      "source_sha256": "7f37b593e1621d3bfa75fcd8d90d6da84cbc582a19592ba272abe21355ef6fa2"
     }
   ]
 }

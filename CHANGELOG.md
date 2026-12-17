@@ -26,6 +26,13 @@ SCPN-QC-BENCH — repository foundation
 
 ### Changed
 
+- Guard mutation v2. Each mutant changes one token in place, so comment and layout edits are never
+  mutants. The run reads the committed index and fails when the checkout differs or changes. The
+  unmutated reference records every collected and deselected test, each phase outcome, the plugins
+  registered and active at every phase, each by its class or module, and the imported module digest.
+  A mutant is killed only by a test call failure with everything else unchanged. Skips, expected
+  failures, rewritten reports and plugins that come, go or change definition are errors, never kills.
+  Allowlist entries carry the module and mutant digests.
 - The Garnet scores read each archive file once: one capture of the replay directory serves the baseline score,
   the lag replay and the mixed comparison, and each use decodes the captured bytes afresh, so a file changed after
   it was read cannot alter the run. The lag replay refuses an epoch whose pooled-past or last-epoch forecast was

@@ -18,6 +18,7 @@ import runpy
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from statistics import NormalDist
 from typing import Any
 
 import pytest
@@ -452,3 +453,200 @@ def test_module_runs_as_a_script(
         runpy.run_module(garnet_mixed_score.__name__, run_name="__main__")
     assert raised.value.code == 0
     assert json.loads(capsys.readouterr().out)["enrolled"] == 12
+
+
+# Boundary regressions from the independent review of the reviewed equivalent mutants (AUDIT 081115Z, 081748Z,
+# 082310Z). Each pins one tolerance comparison at exact equality, so its boundary mutant is observable.
+def _verify_epoch(epoch: int, bundle: dict[str, Any]) -> tuple[Any, Any]:
+    _seal(bundle)
+    raw = json.dumps(bundle).encode()
+    history = LABELS[: epoch - 1]
+    common = lineage(history, LABELS[epoch - 1], PACKS[epoch - 1]["design"])
+    return verify(raw, hashlib.sha256(raw).hexdigest(), common, history)
+
+
+def test_a_covariance_unit_residual_at_exactly_its_tolerance_is_admitted() -> None:
+    """Admit a covariance whose largest unit residual is exactly 1e-7 (the bound is strict)."""
+    bundle = _bundle(2)
+    column = [
+        -1.6011292144681688e-06,
+        8.554226940952572e-05,
+        8.450654327131625e-08,
+        6.075260297441506e-07,
+    ]
+    for row, value in zip(bundle["fit"]["covariance"], column, strict=True):
+        row[1] = value
+    _withdrawn(bundle)
+    predictions, _ = _verify_epoch(2, bundle)
+    assert predictions is None
+
+
+def _quantile_case(
+    epoch: int, cell: str, beta0: float, delta: float, eps: float, k: int, upper: bool
+) -> dict[str, Any]:
+    """Rebuild one epoch's fit, predictions and latent bounds around a shifted intercept, then set one count bound."""
+    bundle = _bundle(epoch)
+    fit = bundle["fit"]
+    fit["beta"][0] = beta0
+    fit["training_intercepts"] = [a - delta for a in fit["training_intercepts"]]
+    covariance = fit["covariance"]
+    covariance[0][0] += eps
+    for name, interval in bundle["intervals"]["cells"].items():
+        x = [1, -1 if name.startswith("d8") else 1, -1 if name.endswith("even") else 1]
+        x.append(x[1] * x[2])
+        mean = sum(t * z for t, z in zip(x, fit["beta"], strict=True))
+        sd = math.sqrt(
+            0.15**2 + sum(x[i] * x[j] * covariance[i][j] for i in range(4) for j in range(4))
+        )
+
+        def risk(z: float, mean: float = mean, sd: float = sd) -> float:
+            return 1 / (1 + math.exp(-mean - sd * z))
+
+        bundle["prediction"]["output"]["probabilities"][name] = math.fsum(
+            math.exp(-0.5 * ((i + 0.5) / 40) ** 2) * risk((i + 0.5) / 40) for i in range(-400, 400)
+        ) / (40 * math.sqrt(2 * math.pi))
+        interval["latent_risk"] = [risk(NormalDist().inv_cdf(q)) for q in (0.05, 0.95)]
+    bundle["intervals"]["cells"][cell]["observed_count"][int(upper)] = k
+    return bundle
+
+
+def test_an_upper_count_bound_whose_cdf_is_exactly_q_plus_tolerance_is_refused() -> None:
+    """Refuse an upper bound whose previous count reaches q + 1e-10 exactly (the bound is inclusive)."""
+    bundle = _quantile_case(
+        2, "d8_odd", -0.43669958653333296, 7.185935246845077e-07, 0.0, 5541, True
+    )
+    with pytest.raises(ValueError, match="incorrect binomial mixture quantile"):
+        _verify_epoch(2, bundle)
+
+
+def test_a_lower_count_bound_whose_cdf_is_exactly_q_minus_tolerance_is_admitted() -> None:
+    """Admit a lower bound whose count reaches exactly q - 1e-10 (the bound is strict)."""
+    bundle = _quantile_case(
+        5, "d12_odd", -0.43566579023233315, 3.441086425359785e-06, 1e-15, 4245, False
+    )
+    predictions, _ = _verify_epoch(5, bundle)
+    assert predictions is not None
+
+
+def test_a_score_equation_at_exactly_its_tolerance_names_the_coefficient_equation() -> None:
+    """Report the coefficient equation, not the epoch equation, when the epoch score is exactly 2e-4."""
+    bundle = _bundle(2)
+    bundle["fit"].update(
+        beta=[
+            -0.4391622856078217,
+            0.08808231817956691,
+            -0.03551659113335251,
+            -0.012154661767197067,
+        ],
+        training_intercepts=[-4.499999836290954e-06],
+    )
+    with pytest.raises(ValueError, match="coefficient score equation failed"):
+        _verify_epoch(2, bundle)
+
+
+# Certificates for the reviewed equivalent mutants: each changes a result only when a computed difference
+# equals its tolerance exactly. These recheck on the qualified archive why no admissible input reaches it.
+PRIOR = [1 / 4, 4.0, 4.0, 1 / 0.15**2]
+OFFSET_PRIOR = 1 / 0.15**2
+SHOTS = 12288
+
+
+def _sigmoid(z: float) -> float:
+    return 1 / (1 + math.exp(-z))
+
+
+def _unreachable(tolerance: float, minimum: float) -> bool:
+    """Tell whether ``|x - y|`` can never equal ``tolerance`` when ``x`` or ``y`` is at least ``minimum``.
+
+    Equality needs both operands above ``minimum / 2``; then each is a multiple of that binade's unit, so
+    their exact difference is too, and it is representable. The tolerance is not on that grid.
+    """
+    grid = math.ulp(minimum / 2)
+    return minimum > 4 * tolerance and tolerance.as_integer_ratio()[1] > grid.as_integer_ratio()[1]
+
+
+def _positive_definite(matrix: list[list[float]]) -> bool:
+    size = len(matrix)
+    lower = [[0.0] * size for _ in range(size)]
+    for i in range(size):
+        for j in range(i + 1):
+            rest = matrix[i][j] - math.fsum(lower[i][k] * lower[j][k] for k in range(j))
+            if i == j:
+                if rest <= 0:
+                    return False
+                lower[i][i] = math.sqrt(rest)
+            else:
+                lower[i][j] = rest / lower[j][j]
+    return True
+
+
+def _smallest_eigenvalue(matrix: list[list[float]]) -> float:
+    """Bisect the largest shift that keeps the symmetric matrix positive definite (a lower bound)."""
+    low, high = 0.0, max(matrix[i][i] for i in range(len(matrix)))
+    for _ in range(80):
+        shift = (low + high) / 2
+        shifted = [
+            [value - (shift if i == j else 0.0) for j, value in enumerate(row)]
+            for i, row in enumerate(matrix)
+        ]
+        low, high = (shift, high) if _positive_definite(shifted) else (low, shift)
+    return low
+
+
+def _fit_radius_and_last_terms(epoch: int) -> tuple[float, float, float]:
+    """Return the admissible fit radius, its effect on the last gradient term, and that term's size.
+
+    The joint penalised likelihood of the coefficients and training intercepts is strongly convex.
+    Every admissible fit has each gradient component at most 2e-4, so it lies within
+    ``2 * |g| / lambda_min`` of the archived fit while the curvature stays above half its value there.
+    """
+    history = LABELS[: epoch - 1]
+    fit = json.loads(ARCHIVE["files"][f"epoch-{epoch:02d}.mixed.json"])["fit"]
+    beta, offsets = fit["beta"], fit["training_intercepts"]
+    size = 4 + len(history)
+    hessian = [[0.0] * size for _ in range(size)]
+    for i, weight in enumerate(PRIOR):
+        hessian[i][i] = weight
+    for k in range(len(history)):
+        hessian[4 + k][4 + k] = OFFSET_PRIOR
+    widest, last = 0.0, 0.0
+    for k, row in enumerate(history):
+        for cell, x in zip(CELLS, X, strict=True):
+            direction = [*x, *([0.0] * len(history))]
+            direction[4 + k] = 1.0
+            p = _sigmoid(math.fsum(a * b for a, b in zip(beta, x, strict=True)) + offsets[k])
+            weight = SHOTS * p * (1 - p)
+            widest = max(widest, weight)
+            for i in range(size):
+                for j in range(size):
+                    hessian[i][j] += weight * direction[i] * direction[j]
+            last = abs(row["cells"][cell]["leaked"] - SHOTS * p)
+    radius = 2 * 2e-4 * math.sqrt(size) / _smallest_eigenvalue(hessian)
+    logit = math.sqrt(5) * radius
+    assert math.exp(-2 * logit) >= 0.5
+    drift = widest * logit + 1e-6
+    if len(history) == 1:
+        # Saturated design (X^T X = 4 I): each cell error equals sum_i x_ci (b_i prior_i + g_i) / 4.
+        drift = min(drift, math.fsum(PRIOR) / 4 * radius + 2e-4 + 1e-6)
+    return radius, drift, last
+
+
+def test_no_admissible_fit_puts_a_coefficient_gradient_exactly_at_its_tolerance() -> None:
+    """Certify _check_fit#0: the last addend of every gradient component stays above 0.1."""
+    for epoch in range(2, 13):
+        _, drift, last = _fit_radius_and_last_terms(epoch)
+        assert _unreachable(2e-4, last - drift), epoch
+
+
+def test_no_admissible_cell_puts_a_risk_or_its_mean_exactly_at_its_tolerance() -> None:
+    """Certify _check_cell#1 and #2: every latent bound and predictive mean stays above 1e-5."""
+    variance = 4 / 0.25 * (1 + 16 * 1e-7) + 1e-6
+    spread = math.sqrt(0.15**2 + variance)
+    floor = 1.0
+    for epoch in range(2, 13):
+        radius, _, _ = _fit_radius_and_last_terms(epoch)
+        beta = json.loads(ARCHIVE["files"][f"epoch-{epoch:02d}.mixed.json"])["fit"]["beta"]
+        for x in X:
+            mean = math.fsum(a * b for a, b in zip(beta, x, strict=True)) - 2 * radius
+            floor = min(floor, 0.95 * _sigmoid(mean + NormalDist().inv_cdf(0.05) * spread))
+    assert _unreachable(1e-10, floor)

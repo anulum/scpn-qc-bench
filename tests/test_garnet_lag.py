@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import math
 import runpy
 import sys
 from collections.abc import Callable
@@ -22,7 +23,9 @@ import pytest
 
 from scpn_qc_bench import garnet_lag_score
 from scpn_qc_bench._garnet_common import cell_losses
-from scpn_qc_bench.garnet_lag_score import evaluate, main
+from scpn_qc_bench._timing_records import read_file
+from scpn_qc_bench.garnet_lag_score import NEWTON_STEPS, evaluate, main
+from scpn_qc_bench.garnet_score import CELLS
 
 ARCHIVE: dict[str, Any] = json.loads(
     (Path(__file__).parent / "fixtures/garnet_archive.json").read_text(encoding="utf-8")
@@ -232,3 +235,145 @@ def test_module_runs_as_a_script(
         runpy.run_module(garnet_lag_score.__name__, run_name="__main__")
     assert raised.value.code == 0
     assert json.loads(capsys.readouterr().out)["mode"] == "historical_replay"
+
+
+def _counting(monkeypatch: pytest.MonkeyPatch) -> dict[str, int]:
+    """Count every bounded file read the Garnet scores make, by file name."""
+    from scpn_qc_bench import _garnet_common
+
+    counts: dict[str, int] = {}
+    real = read_file
+
+    def counted(path: Path) -> bytes:
+        counts[path.name] = counts.get(path.name, 0) + 1
+        return real(path)
+
+    monkeypatch.setattr(_garnet_common, "read_file", counted)
+    return counts
+
+
+def test_every_logical_file_is_read_once(directory: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Read each file of the archive once for the baseline score and the lag replay together."""
+    counts = _counting(monkeypatch)
+    evaluate(directory)
+    assert counts and set(counts.values()) == {1}
+    assert "epoch-12.label.json" in counts and "epoch-12.pooled_past.json" in counts
+
+
+def test_a_file_replaced_after_capture_leaves_the_run_unchanged(
+    directory: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep the captured bytes when a label changes after its first read; a fresh run sees the change."""
+    clean = evaluate(directory)
+    from scpn_qc_bench import _garnet_common
+
+    real = read_file
+
+    def replace_after_reading(path: Path) -> bytes:
+        data = real(path)
+        if path.name == "epoch-12.label.json":
+            label = json.loads(data)
+            label["label"]["cells"]["d8_even"]["leaked"] += 1
+            path.write_text(json.dumps(label), encoding="utf-8")
+        return data
+
+    monkeypatch.setattr(_garnet_common, "read_file", replace_after_reading)
+    assert evaluate(directory) == clean
+    monkeypatch.undo()
+    _refused(directory, "label corpus differs")
+
+
+@pytest.mark.parametrize("method", ["pooled_past", "last_epoch"])
+@pytest.mark.parametrize("epoch", range(2, 13))
+def test_a_withdrawn_baseline_is_refused_with_its_epoch_and_method(
+    directory: Path, epoch: int, method: str
+) -> None:
+    """Refuse a lag replay whose epoch lacks a baseline forecast: no score, no traceback."""
+    _edit(
+        directory,
+        f"epoch-{epoch:02d}.{method}.json",
+        _set("output", {"status": "abstain", "reason": "model_withdrawn"}),
+    )
+    _refused(directory, f"missing_baseline_forecast: epoch {epoch} method {method}")
+    stream, errors = io.StringIO(), io.StringIO()
+    with pytest.raises(SystemExit) as exit_info, pytest.MonkeyPatch.context() as patch:
+        patch.setattr(sys, "stderr", errors)
+        main([str(directory)], output=stream)
+    assert exit_info.value.code == 2 and stream.getvalue() == ""
+    assert f"missing_baseline_forecast: epoch {epoch} method {method}" in errors.getvalue()
+    assert "Traceback" not in errors.getvalue()
+
+
+def test_both_baselines_withdrawn_is_refused_at_the_first(directory: Path) -> None:
+    """Refuse an epoch with both forecasts withdrawn at its first baseline, pooled past."""
+    for method in ("pooled_past", "last_epoch"):
+        _edit(
+            directory,
+            f"epoch-05.{method}.json",
+            _set("output", {"status": "abstain", "reason": "model_withdrawn"}),
+        )
+    _refused(directory, "missing_baseline_forecast: epoch 5 method pooled_past")
+
+
+# Certificates for the reviewed equivalent mutants: each changes a result only when a computed difference
+# equals its tolerance exactly. These recheck on the qualified archive why no admissible input reaches it.
+def _unreachable(tolerance: float, minimum: float) -> bool:
+    """Tell whether ``|x - y|`` can never equal ``tolerance`` when ``x`` or ``y`` is at least ``minimum``.
+
+    Equality needs both operands above ``minimum / 2``; then each is a multiple of that binade's unit, so
+    their exact difference is too, and it is representable. The tolerance is not on that grid.
+    """
+    grid = math.ulp(minimum / 2)
+    return minimum > 4 * tolerance and tolerance.as_integer_ratio()[1] > grid.as_integer_ratio()[1]
+
+
+def test_both_paired_losses_stay_above_the_entropy_of_the_observed_counts() -> None:
+    """Certify _paired_loss#0: a cross-entropy is never below the entropy of the counts it scores."""
+
+    def entropy(fraction: float) -> float:
+        return -(fraction * math.log(fraction) + (1 - fraction) * math.log1p(-fraction))
+
+    floor = min(
+        math.fsum(entropy(label["cells"][cell]["leaked"] / 12288) for cell in CELLS) / 4
+        for label in LABELS[1:]
+    )
+    assert _unreachable(1e-10, floor)
+
+
+def test_no_newton_step_of_the_qualified_replay_equals_its_stopping_tolerance() -> None:
+    """Certify _oracle#2: the steps depend only on digest-bound labels and readouts; none is 1e-13."""
+    projections = [
+        json.loads(ARCHIVE["files"][f"epoch-{i:02d}.feature.json"]) for i in range(2, 13)
+    ]
+    readouts = [
+        25 * math.fsum(row["values"][f"calibration.readout_error.{q}"] for q in (2, 7, 12, 13))
+        for row in projections
+    ]
+    steps: list[float] = []
+    for epoch in range(1, 12):
+        history, train = LABELS[:epoch], readouts[: epoch - 1]
+        if not train or max(train) == min(train):
+            continue
+        center = math.fsum(train) / len(train)
+        terms: list[tuple[float, float, dict[str, Any]]] = []
+        for j, x in enumerate(train, 1):
+            for cell in CELLS:
+                leaked = sum(past["cells"][cell]["leaked"] for past in history[:j])
+                shots = sum(past["cells"][cell]["shots"] for past in history[:j])
+                terms.append(
+                    (x - center, (leaked + 0.5) / (shots - leaked + 0.5), history[j]["cells"][cell])
+                )
+        beta, change, taken = 0.0, 1.0, 0
+        while abs(change) >= 1e-13:
+            taken += 1
+            assert taken <= NEWTON_STEPS
+            grad, curvature = 100.0 * beta, 100.0
+            for z, odds, observed in terms:
+                risk = 1 / (1 + math.exp(-beta * z) / odds)
+                grad += z * (observed["shots"] * risk - observed["leaked"])
+                curvature += z * z * observed["shots"] * risk * (1 - risk)
+            change = grad / curvature
+            beta -= change
+            steps.append(abs(change))
+    assert len(steps) == 36
+    assert min(abs(step - 1e-13) for step in steps) > 1e-14

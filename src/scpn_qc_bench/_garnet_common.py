@@ -19,7 +19,16 @@ from typing import Any
 
 from ._timing_records import is_object, read_file
 
-__all__ = ["canonical_hash", "decode", "cell_losses", "read", "sensitivity", "unique_members"]
+__all__ = [
+    "Archive",
+    "archive",
+    "canonical_hash",
+    "cell_losses",
+    "decode",
+    "read",
+    "sensitivity",
+    "unique_members",
+]
 
 
 def unique_members(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -46,6 +55,73 @@ def decode(raw: bytes) -> dict[str, Any]:
 def read(path: Path) -> dict[str, Any]:
     """Read and decode one bounded regular input file."""
     return decode(read_file(path))
+
+
+class Archive:
+    """One capture of a replay directory: every file is read at most once, bounded.
+
+    A score reads a logical file through :meth:`read` or :meth:`raw` as often as it needs; the
+    bytes come from the first read, and :meth:`read` decodes them afresh each time, so no
+    calculation can change another's view. A file replaced after its first read does not change
+    this run; a fresh capture sees the new bytes.
+
+    Parameters
+    ----------
+    directory : pathlib.Path
+        The retained replay archive.
+    """
+
+    def __init__(self, directory: Path) -> None:
+        self.directory = directory
+        self._bytes: dict[str, bytes] = {}
+
+    def raw(self, name: str) -> bytes:
+        """Return the bytes of ``name``, read once.
+
+        Parameters
+        ----------
+        name : str
+            File name inside the archive directory.
+
+        Returns
+        -------
+        bytes
+            The bytes captured at the first read.
+        """
+        if name not in self._bytes:
+            self._bytes[name] = read_file(self.directory / name)
+        return self._bytes[name]
+
+    def read(self, name: str) -> dict[str, Any]:
+        """Return a fresh decoding of the captured bytes of ``name``.
+
+        Parameters
+        ----------
+        name : str
+            File name inside the archive directory.
+
+        Returns
+        -------
+        dict
+            The decoded JSON object, owned by the caller.
+        """
+        return decode(self.raw(name))
+
+
+def archive(source: Path | Archive) -> Archive:
+    """Return ``source`` when it is already a capture, else a new capture of the directory.
+
+    Parameters
+    ----------
+    source : pathlib.Path or Archive
+        A replay directory, or a capture made by the caller.
+
+    Returns
+    -------
+    Archive
+        The capture every calculation of one invocation shares.
+    """
+    return source if isinstance(source, Archive) else Archive(source)
 
 
 def canonical_hash(value: object) -> str:

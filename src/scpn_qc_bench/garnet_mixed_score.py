@@ -17,18 +17,21 @@ from pathlib import Path
 from statistics import fmean
 from typing import Any, TextIO
 
-from ._garnet_common import canonical_hash, cell_losses, read, sensitivity
+from ._garnet_common import Archive, archive, canonical_hash, cell_losses, read, sensitivity
 from ._garnet_mixed_checks import verify
-from ._timing_records import read_file
 from .garnet_score import CELLS, CORPUS, MODELS, lineage, score
 
 __all__ = ["compare", "main"]
 
 
-def compare(directory: Path, receipts: Path) -> dict[str, Any]:
-    """Check every receipt and compute paired historical scores and interval coverage."""
-    baseline = score(directory)
-    packs = [read(directory / f"epoch-{i:02d}.label.json") for i in range(1, 13)]
+def compare(directory: Path | Archive, receipts: Path) -> dict[str, Any]:
+    """Check every receipt and compute paired historical scores and interval coverage.
+
+    One capture serves the baseline score and this comparison, so each logical file is read once.
+    """
+    source = archive(directory)
+    baseline = score(source)
+    packs = [source.read(f"epoch-{i:02d}.label.json") for i in range(1, 13)]
     if canonical_hash(packs) != CORPUS:
         raise ValueError("label corpus mismatch")
     labels = [pack["label"] for pack in packs]
@@ -47,7 +50,7 @@ def compare(directory: Path, receipts: Path) -> dict[str, Any]:
         history = labels[:i]
         cal = target["calibration"]
         ps, intervals = verify(
-            read_file(directory / f"epoch-{i + 1:02d}.mixed.json"),
+            source.raw(f"epoch-{i + 1:02d}.mixed.json"),
             registry[cal],
             lineage(history, target, packs[i]["design"]),
             history,

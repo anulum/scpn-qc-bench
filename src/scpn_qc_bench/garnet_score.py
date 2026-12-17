@@ -17,7 +17,7 @@ from pathlib import Path
 from statistics import fmean
 from typing import Any, TextIO
 
-from ._garnet_common import canonical_hash, cell_losses, read, sensitivity
+from ._garnet_common import Archive, archive, canonical_hash, cell_losses, sensitivity
 from ._timing_records import is_object
 
 __all__ = ["lineage", "main", "score"]
@@ -47,7 +47,7 @@ def lineage(history: list[dict[str, Any]], target: dict[str, Any], design: str) 
 
 
 def _baselines(
-    directory: Path,
+    source: Archive,
     idx: int,
     common: dict[str, Any],
     history: list[dict[str, Any]],
@@ -66,7 +66,7 @@ def _baselines(
             for k in CELLS
         }
         methods[m] = expected
-        pred = read(directory / f"epoch-{idx + 1:02d}.{m}.json")
+        pred = source.read(f"epoch-{idx + 1:02d}.{m}.json")
         out = pred.pop("output", None)
         if canonical_hash(pred) != canonical_hash(
             {**common, "model_sha256": model}
@@ -82,9 +82,13 @@ def _baselines(
     return scores, methods
 
 
-def score(directory: Path) -> dict[str, Any]:
-    """Verify labels, provenance and analytic baseline forecasts before any aggregation."""
-    packs = [read(directory / f"epoch-{i:02d}.label.json") for i in range(1, 13)]
+def score(directory: Path | Archive) -> dict[str, Any]:
+    """Verify labels, provenance and analytic baseline forecasts before any aggregation.
+
+    Every file is read once, through one capture; pass a capture to share it with a caller.
+    """
+    source = archive(directory)
+    packs = [source.read(f"epoch-{i:02d}.label.json") for i in range(1, 13)]
     if canonical_hash(packs) != CORPUS:
         raise ValueError("historical label corpus differs from the qualified reconstruction")
     labels = [pack["label"] for pack in packs]
@@ -97,7 +101,7 @@ def score(directory: Path) -> dict[str, Any]:
     for idx, target in enumerate(labels[1:], 1):
         history = labels[:idx]
         common = lineage(history, target, packs[idx]["design"])
-        scores, methods = _baselines(directory, idx, common, history, target)
+        scores, methods = _baselines(source, idx, common, history, target)
         for m in MODELS:
             issued[m] += scores[m] is not None
         for m in MODELS:

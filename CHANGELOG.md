@@ -26,6 +26,17 @@ SCPN-QC-BENCH — repository foundation
 
 ### Changed
 
+- The Garnet scores read each archive file once: one capture of the replay directory serves the baseline score,
+  the lag replay and the mixed comparison, and each use decodes the captured bytes afresh, so a file changed after
+  it was read cannot alter the run. The lag replay refuses an epoch whose pooled-past or last-epoch forecast was
+  withdrawn with `missing_baseline_forecast`, its epoch and method, instead of failing on the missing value. Four
+  reviewed equivalent mutants turned out not to be equivalent: the covariance unit check, both count-bound
+  quantile checks and the epoch score equation each change a result exactly at their tolerance. Their exemptions
+  are withdrawn and tests now pin each boundary.
+- The five remaining reviewed equivalent mutants of the Garnet checks each carry an exact justification, and
+  `tests/test_garnet_equivalents.py` rechecks its certificate on the qualified archive: the operands of each
+  tolerance comparison stay on a binary grid coarser than the tolerance, or, for the Newton stopping rule, the
+  digest-bound inputs fix every step away from it.
 - The receipt-pinning tools (workflow rules, dependency alignment, native tool bootstrap) are now one shared
   release, identical in every foundation; this repository's own data moved to `tools/foundation.toml`. Two new
   preflight checks prove that the shared files are exactly their release (`shared-tools`) and that every pinned

@@ -19,10 +19,10 @@ from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 from statistics import fmean
-from typing import Any, TextIO
+from typing import Any, TextIO, cast
 
-from ._garnet_common import canonical_hash, cell_losses, decode, read, sensitivity
-from ._timing_records import read_file
+from ._garnet_common import Archive, archive, canonical_hash, cell_losses, decode, sensitivity
+from ._timing_records import is_object
 from .garnet_score import CELLS, score
 
 __all__ = ["evaluate", "main"]
@@ -69,14 +69,14 @@ def _oracle(
 
 
 def _registered(
-    directory: Path,
+    source: Archive,
     stem: str,
     i: int,
     labels: list[dict[str, Any]],
     projections: list[dict[str, Any]],
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Read one registered prediction bundle and check its receipt, cutoff and feature prefix."""
-    raw = read_file(directory / (stem + ".lag.json"))
+    raw = source.raw(stem + ".lag.json")
     bundle = decode(raw)
     if bundle.get("profile") != "garnet-lag-prediction.v1" or set(bundle) != {
         "profile",
@@ -90,8 +90,8 @@ def _registered(
         "fit",
     }:
         raise ValueError("unsupported registered prediction bundle")
-    registration = read(directory / (stem + ".registration.json"))
-    features = read_file(directory / (stem + ".features.json"))
+    registration = source.read(stem + ".registration.json")
+    features = source.raw(stem + ".features.json")
     if decode(features) != {"profile": "garnet-lag-prefix.v1", "rows": projections[:i]}:
         raise ValueError("feature prefix substitution")
     cutoff = (labels[i - 1]["date"] + "T23:59:59Z").encode()
@@ -164,11 +164,34 @@ def _paired_loss(
     return loss
 
 
-def evaluate(directory: Path) -> dict[str, Any]:
-    """Check pre-label receipts, immutable observations, numerical predictions and paired losses."""
-    baseline = score(directory)
-    labels = [read(directory / f"epoch-{i:02d}.label.json")["label"] for i in range(1, 13)]
-    projections = [read(directory / f"epoch-{i:02d}.feature.json") for i in range(2, 13)]
+def _both_baselines(
+    pooled: dict[str, Any], refs: dict[str, dict[str, float] | None], epoch: int
+) -> dict[str, dict[str, float]]:
+    """Require both baseline forecasts of an epoch; the fixed eleven-pair profile pairs every epoch."""
+    output = pooled.get("output")
+    for method in ("pooled_past", "last_epoch"):
+        withdrawn = refs.get(method) is None or (
+            method == "pooled_past"
+            and (not is_object(output) or output.get("status") != "forecast")
+        )
+        if withdrawn:
+            raise ValueError(f"missing_baseline_forecast: epoch {epoch} method {method}")
+    return {
+        method: cast(dict[str, float], refs[method]) for method in ("pooled_past", "last_epoch")
+    }
+
+
+def evaluate(directory: Path | Archive) -> dict[str, Any]:
+    """Check pre-label receipts, immutable observations, numerical predictions and paired losses.
+
+    One capture serves the baseline score and the lag replay, so every logical file is read once
+    and both see the same bytes. Every epoch needs both baseline forecasts; a withdrawn one is
+    refused as ``missing_baseline_forecast`` with its epoch and method.
+    """
+    source = archive(directory)
+    baseline = score(source)
+    labels = [source.read(f"epoch-{i:02d}.label.json")["label"] for i in range(1, 13)]
+    projections = [source.read(f"epoch-{i:02d}.feature.json") for i in range(2, 13)]
     roster = "\n".join(map(canonical_hash, projections)).encode()
     if hashlib.sha256(roster).hexdigest() != PROJECTION_ROSTER:
         raise ValueError("feature archive differs from availability qualification")
@@ -181,15 +204,15 @@ def evaluate(directory: Path) -> dict[str, Any]:
     ]
     for i, target in enumerate(labels[1:], 1):
         stem = f"epoch-{i + 1:02d}"
-        bundle, registration = _registered(directory, stem, i, labels, projections)
-        pooled = read(directory / (stem + ".pooled_past.json"))
+        bundle, registration = _registered(source, stem, i, labels, projections)
+        pooled = source.read(stem + ".pooled_past.json")
+        refs = _both_baselines(pooled, baseline["epochs"][i - 1]["scores"], i + 1)
         state, center, beta, probabilities = _oracle(
             labels[:i], xs[:i], pooled["output"]["probabilities"]
         )
         actual_prob = _checked_prediction(bundle, pooled, i, (state, center, beta, probabilities))
         loss = _paired_loss(actual_prob, probabilities, target)
         fitted[state] += 1
-        refs = baseline["epochs"][i - 1]["scores"]
         deltas = {key: loss - refs[key]["log_loss"] for key in differences}
         for key, delta in deltas.items():
             differences[key].append(delta)

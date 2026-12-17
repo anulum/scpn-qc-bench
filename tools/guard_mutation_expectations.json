@@ -240,6 +240,11 @@
      "count": 1,
      "function": "_paired_loss",
      "kind": "raise"
+    },
+    {
+     "count": 1,
+     "function": "_both_baselines",
+     "kind": "raise"
     }
    ],
    "path": "src/scpn_qc_bench/garnet_lag_score.py",

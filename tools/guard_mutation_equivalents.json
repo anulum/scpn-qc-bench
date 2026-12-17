@@ -2,49 +2,29 @@
   "description": "Reviewed equivalent mutants; each entry needs a justification and a reviewer.",
   "equivalents": [
     {
-      "justification": "The mutant differs from the source only when a floating-point residual equals its tolerance exactly. No input producing that exact value is known, and behaviour at exact equality is not part of the checked policy.",
-      "mutant_id": "src/scpn_qc_bench/_garnet_mixed_checks.py::_precision#0::compare0.0:Gt->GtE",
-      "reviewer": "claude-d14a0954 (SelfReview; no independent reviewer was available)"
-    },
-    {
-      "justification": "The mutant differs from the source only when a floating-point residual equals its tolerance exactly. No input producing that exact value is known, and behaviour at exact equality is not part of the checked policy.",
+      "justification": "Differs only when a coefficient gradient component equals 2e-4 exactly. Every admissible fit lies within a strong-convexity radius of the qualified fit, so the last addend of each component stays above 0.1; both operands of that addition then lie on a binary grid coarser than the denominator of 2e-4. Certified by tests/test_garnet_equivalents.py::test_no_admissible_fit_puts_a_coefficient_gradient_exactly_at_its_tolerance.",
       "mutant_id": "src/scpn_qc_bench/_garnet_mixed_checks.py::_check_fit#0::compare0.0:Gt->GtE",
-      "reviewer": "claude-d14a0954 (SelfReview; no independent reviewer was available)"
+      "reviewer": "codex-01a237a5 (independent analysis); claude-d14a0954 (independent validation)"
     },
     {
-      "justification": "The mutant differs from the source only when a floating-point residual equals its tolerance exactly. No input producing that exact value is known, and behaviour at exact equality is not part of the checked policy.",
-      "mutant_id": "src/scpn_qc_bench/_garnet_mixed_checks.py::_check_fit#1::compare0.0:Gt->GtE",
-      "reviewer": "claude-d14a0954 (SelfReview; no independent reviewer was available)"
-    },
-    {
-      "justification": "The mutant differs from the source only when a floating-point residual equals its tolerance exactly. No input producing that exact value is known, and behaviour at exact equality is not part of the checked policy.",
+      "justification": "Differs only when a predictive mean residual equals 1e-10 exactly. An admitted fit keeps every predictive mean above 6e-4, so both operands lie on a binary grid coarser than the denominator of 1e-10. Certified by tests/test_garnet_equivalents.py::test_no_admissible_cell_puts_a_risk_or_its_mean_exactly_at_its_tolerance.",
       "mutant_id": "src/scpn_qc_bench/_garnet_mixed_checks.py::_check_cell#1::compare0.0:Gt->GtE",
-      "reviewer": "claude-d14a0954 (SelfReview; no independent reviewer was available)"
+      "reviewer": "codex-01a237a5 (independent analysis); claude-d14a0954 (independent validation)"
     },
     {
-      "justification": "The mutant differs from the source only when a floating-point residual equals its tolerance exactly. No input producing that exact value is known, and behaviour at exact equality is not part of the checked policy.",
+      "justification": "Differs only when a latent risk bound residual equals 1e-10 exactly. An admitted fit and covariance keep every latent bound above 6e-4, so both operands lie on a binary grid coarser than the denominator of 1e-10. Certified by tests/test_garnet_equivalents.py::test_no_admissible_cell_puts_a_risk_or_its_mean_exactly_at_its_tolerance.",
       "mutant_id": "src/scpn_qc_bench/_garnet_mixed_checks.py::_check_cell#2::compare0.0:Gt->GtE",
-      "reviewer": "claude-d14a0954 (SelfReview; no independent reviewer was available)"
+      "reviewer": "codex-01a237a5 (independent analysis); claude-d14a0954 (independent validation)"
     },
     {
-      "justification": "The mutant differs from the source only when a floating-point residual equals its tolerance exactly. No input producing that exact value is known, and behaviour at exact equality is not part of the checked policy.",
-      "mutant_id": "src/scpn_qc_bench/_garnet_mixed_checks.py::_check_cell#4::compare0.0:GtE->Gt",
-      "reviewer": "claude-d14a0954 (SelfReview; no independent reviewer was available)"
-    },
-    {
-      "justification": "The mutant differs from the source only when a floating-point residual equals its tolerance exactly. No input producing that exact value is known, and behaviour at exact equality is not part of the checked policy.",
-      "mutant_id": "src/scpn_qc_bench/_garnet_mixed_checks.py::_check_cell#4::compare1.0:Lt->LtE",
-      "reviewer": "claude-d14a0954 (SelfReview; no independent reviewer was available)"
-    },
-    {
-      "justification": "The mutant differs from the source only when a floating-point residual equals its tolerance exactly. No input producing that exact value is known, and behaviour at exact equality is not part of the checked policy.",
+      "justification": "Differs only when a Newton step equals 1e-13 exactly. The steps depend only on the digest-bound label corpus and readout roster, never on a forecast, so the 36 steps of the qualified replay are fixed; none is within 1e-14 of 1e-13. Certified by tests/test_garnet_equivalents.py::test_no_newton_step_of_the_qualified_replay_equals_its_stopping_tolerance.",
       "mutant_id": "src/scpn_qc_bench/garnet_lag_score.py::_oracle#2::compare0.0:Lt->LtE",
-      "reviewer": "claude-d14a0954 (SelfReview; no independent reviewer was available)"
+      "reviewer": "codex-01a237a5 (independent analysis); claude-d14a0954 (independent validation)"
     },
     {
-      "justification": "The mutant differs from the source only when a floating-point residual equals its tolerance exactly. No input producing that exact value is known, and behaviour at exact equality is not part of the checked policy.",
+      "justification": "Differs only when the two paired losses differ by 1e-10 exactly. Both are cross-entropies of the observed counts, so each is at least their entropy (above 0.65); both operands lie on a binary grid coarser than the denominator of 1e-10. Certified by tests/test_garnet_equivalents.py::test_both_paired_losses_stay_above_the_entropy_of_the_observed_counts.",
       "mutant_id": "src/scpn_qc_bench/garnet_lag_score.py::_paired_loss#0::compare0.0:Gt->GtE",
-      "reviewer": "claude-d14a0954 (SelfReview; no independent reviewer was available)"
+      "reviewer": "codex-01a237a5 (independent analysis); claude-d14a0954 (independent validation)"
     }
   ]
 }

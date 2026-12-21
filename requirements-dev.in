@@ -23,7 +23,7 @@ mkdocstrings-python==2.0.11
 mypy==2.4.1
 packaging==26.4
 pip-audit==2.10.1
-playwright==1.66.0
+playwright==1.66.1
 pre-commit==4.7.0
 pymarkdownlnt==0.9.42
 pytest-cov==7.1.0

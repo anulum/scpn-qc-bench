@@ -29,7 +29,7 @@ pymarkdownlnt==0.9.42
 pytest-cov==7.1.0
 pytest-randomly==5.1.0
 pytest==9.2.0
-PyYAML==6.0.4
+PyYAML==6.0.5
 reuse==6.3.0
 ruff==0.17.7
 toml-sort==0.26.0

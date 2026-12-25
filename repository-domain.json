@@ -112,9 +112,9 @@
   ],
   "repository_name": "SCPN-QC-BENCH",
   "tooling_python": {
-    "actual_version": "3.13.16",
+    "actual_version": "3.13.18",
     "design_baseline": "3.13",
-    "development_lock_sha256": "9a98428fb72697af5f70981d5327a8ac6efd8cc815c9dc5f7b3eb32b8c358e2c",
+    "development_lock_sha256": "d4acc95f7dd70ae70cb854f0eedde45f582519932c574ca73b8ce9f56b32cc92",
     "supported_range": ">=3.13.16,<3.14"
   },
   "validation_profile": {
